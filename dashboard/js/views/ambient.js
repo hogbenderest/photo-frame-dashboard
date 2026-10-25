@@ -16,20 +16,33 @@
       '</div>';
   }
   function nightInfo() {
+    // Bottom-left/right layout mirroring the ambient (day) overlay geometry -
+    // the user asked for the day layout's clock position at night. No photo
+    // stage at night by design: the night overlay is the sleep screen.
     var n = App.now(), w = App.weatherNow();
-    var next = HA.state(C.watering.nextRun);
     var line = App.icon(w.cond, 26) + ' ' + w.temp + '\u00B0';
+    var next = HA.state(C.watering.nextRun);
     if (next && new Date(next) > n) line += ' \u00B7 Watering ' + App.fmt.hour(new Date(next)) + ' ' + App.fmt.rel(new Date(next));
     var g = HA.state(C.security.garage.cover);
     if (g && g !== 'closed') line += ' \u00B7 Garage ' + g;
-    return '<div class="nt-time num">' + App.fmt.time(n, false) + '</div>' +
+    var leak = HA.on(C.security.leakAggregate);
+    return '<div class="nt-left">' +
+      '<div class="nt-time num">' + App.fmt.time(n, false) + '</div>' +
+      '<div class="nt-date">' + App.fmt.day(n) + ', ' + App.fmt.month(n) + ' ' + n.getDate() + '</div>' +
+      '</div>' +
+      '<div class="nt-right">' +
       '<div class="nt-line">' + line + '</div>' +
-      '<div class="nt-lock">' + App.icon('door', 20) + ' ' + (HA.on(C.security.leakAggregate) ? 'LEAK DETECTED' : 'Sensors quiet') + '</div>';
+      '<div class="nt-lock">' + App.icon('door', 20) + ' ' + (leak ? 'LEAK DETECTED' : 'Sensors quiet') + '</div>' +
+      '</div>';
   }
 
   function paint() {
     if (App.mode === 'ambient') $('#ambient .amb-info').innerHTML = ambientInfo();
-    if (App.mode === 'night') $('#night .nt-inner').innerHTML = nightInfo();
+    if (App.mode === 'night') {
+      $('#night .nt-inner').innerHTML = nightInfo();
+      var lvl = $('#ntDimLvl');
+      if (lvl) lvl.textContent = App.brightnessLevel('night') + '%';
+    }
   }
 
   function pixelShift() {
@@ -40,6 +53,24 @@
   App.on('ready', function () {
     $('#ambient').innerHTML = '<div class="amb-stage"></div><div class="amb-scrim"></div><div class="amb-info"></div>';
     $('#night').innerHTML = '<div class="nt-inner"></div>';
+    // Brightness quick-controls: a STATIC sibling of .nt-inner (which paint()
+    // rewrites every minute - listeners inside it would need rebinding).
+    // stopPropagation keeps the tap from bubbling to the overlay's
+    // click-to-exit: adjusting brightness never leaves the night screen.
+    $('#night').insertAdjacentHTML('beforeend',
+      '<div class="nt-dim" id="ntDim">' +
+      '<button class="nt-dimbtn" data-dim="-" aria-label="Dimmer">' + App.icon('minus', 22) + '</button>' +
+      '<span class="nt-dimlvl num" id="ntDimLvl"></span>' +
+      '<button class="nt-dimbtn" data-dim="+" aria-label="Brighter">' + App.icon('plus', 22) + '</button>' +
+      '</div>');
+    $('#ntDim').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-dim]');
+      if (!b) return;
+      e.stopPropagation();
+      var cur = App.brightnessLevel('night');
+      var stored = App.brightnessSet('night', cur + (b.dataset.dim === '+' ? 10 : -10));
+      $('#ntDimLvl').textContent = stored + '%';
+    });
     amb.show = new App.Slideshow($('#ambient .amb-stage'), { layout: 'cover', captions: false, interval: 14000 });
     $('#ambient').addEventListener('click', function () { App.setMode('day'); App.go('home'); });
     $('#night').addEventListener('click', function () {

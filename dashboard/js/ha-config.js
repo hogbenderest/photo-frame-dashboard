@@ -314,7 +314,7 @@
     // render every listed room's controls on a single Room page - no tabs.
     profiles: {
       living:    { name: 'Living Room', landing: 'home', rooms: ['patio', 'frontlounge', 'family', 'kitchen', 'dining', 'theatre'], photosManifest: '/local/frame-photos/frame-photos.js' },
-      helen_ian: { name: 'Helen + Ian', landing: 'room', rooms: ['helen_ian'], photosManifest: '/local/frame-photos/helen_ian/frame-photos.js', nightMode: true },
+      helen_ian: { name: 'Helen + Ian', landing: 'room', rooms: ['helen_ian'], photosManifest: '/local/frame-photos/helen_ian/frame-photos.js', nightMode: true, hideTabs: ['tasks'] },
       alexa:     { name: 'Alexa',       landing: 'room', rooms: ['alexa'],     photosManifest: '/local/frame-photos/alexa/frame-photos.js', nightMode: true },
       kyle:      { name: 'Kyle',        landing: 'room', rooms: ['kyle'],      photosManifest: '/local/frame-photos/kyle/frame-photos.js' },
       marcus:    { name: 'Marcus',      landing: 'room', rooms: ['marcus'],    photosManifest: '/local/frame-photos/marcus/frame-photos.js' },
@@ -327,7 +327,7 @@
                    lights: [{ id: 'light.bed_strip', name: 'Bed Strip', brightness: true },
                              { id: 'switch.smart_plug_20041792822229251h3948e1e91a3cd4_outlet', name: 'Bed Lamp Ian', brightness: false },
                              { id: 'switch.smart_plug_20041747068605251h3948e1e91a3dba_outlet', name: 'Bed Lamp Helen', brightness: false }],
-                   chores: ['helen', 'ian'] },
+                   },
       // Her room light is the Zigbee plug switch (switch.alexa_light).
       // Do not confuse it with light.alexa_lamp - that is a FRONT LOUNGE
       // device (it stays in the frontlounge room def + lights.areas).

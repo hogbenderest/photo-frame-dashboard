@@ -316,7 +316,10 @@
       if (!cfg || !cfg.url || !cfg.token) return bootDemo();
       HA.url = cfg.url.replace(/\/$/, '');
       HA.token = cfg.token;
-      if (cfg.frame && typeof cfg.frame === 'string') C.frameId = cfg.frame; // profile identity
+      if (cfg.frame && typeof cfg.frame === 'string') {
+        C.frameId = cfg.frame; // profile identity
+        App.applyProfileRail(); // hide profile-gated tabs as early as possible
+      }
       // Landing correction: App.start may have navigated before ha.json
       // resolved (defaulting to 'living'). If this frame's profile says the
       // landing view differs and the user hasn't navigated yet, honor it.

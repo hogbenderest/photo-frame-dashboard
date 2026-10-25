@@ -14,6 +14,7 @@ import java.security.cert.X509Certificate;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.SslError;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
@@ -89,6 +90,11 @@ public class MainActivity extends Activity {
         }
       }
     });
+    // JS bridge for real backlight control. Safe on API 17+ (this is API 23):
+    // the classic addJavascriptInterface reflection exploit requires API < 17.
+    // The page guards with window.Frame && Frame.brightness (dev browsers and
+    // older APKs no-op).
+    web.addJavascriptInterface(new BrightnessBridge(), "Frame");
     setContentView(web);
 
     try {
@@ -213,5 +219,28 @@ public class MainActivity extends Activity {
   @Override
   public void onBackPressed() {
     if (web.canGoBack()) web.goBack();
+  }
+
+  /**
+   * Backlight dimming for the dashboard: window-level screenBrightness.
+   * Value is clamped to [0.01, 1.0] - note 0.0 is the DIMMEST value, not the
+   * system default; only -1.0f would restore the system brightness, which the
+   * dashboard never sends. Per-window: a fresh Activity starts at system
+   * brightness until the page re-applies its stored preference (it does so at
+   * boot), so there is a brief full-brightness moment on night boots.
+   */
+  private class BrightnessBridge {
+    @JavascriptInterface
+    public void brightness(final float v) {
+      handler.post(new Runnable() {
+        @Override
+        public void run() {
+          WindowManager.LayoutParams lp = getWindow().getAttributes();
+          lp.screenBrightness = Math.max(0.01f, Math.min(1f, v));
+          getWindow().setAttributes(lp);
+          Log.i(TAG, "screenBrightness -> " + lp.screenBrightness);
+        }
+      });
+    }
   }
 }

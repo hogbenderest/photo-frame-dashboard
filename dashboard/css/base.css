@@ -101,6 +101,17 @@ ul { margin: 0; padding: 0; list-style: none; }
 .rail-clock.is-holding { background: var(--paper-2); }
 .rail-clock b { display: block; font-size: 24px; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
 .rail-clock span { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--mute); }
+/* Settings: compact rail item below the clock - 14 rows must fit 800px. */
+.rail-item--set { height: 46px; gap: 3px; }
+.rail-item--set .i { width: 22px; height: 22px; }
+.rail-item--set span { font-size: 12px; letter-spacing: .02em; }
+
+/* Settings sheet (brightness) */
+.set-sheet { display: flex; flex-direction: column; gap: 12px; min-width: 560px; }
+.set-row { display: flex; align-items: center; gap: 18px; }
+.set-row input[type=range] { flex: 1; height: 60px; }
+.set-row .num { font-size: 36px; font-weight: 800; min-width: 96px; text-align: right; }
+.set-note { color: var(--mute); font-weight: 700; line-height: 1.5; }
 
 /* ---------------------------------------------------------------- views */
 .views { position: relative; overflow: hidden; }

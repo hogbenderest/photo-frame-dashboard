@@ -132,6 +132,11 @@
   App.go = function (name, opts) {
     opts = opts || {};
     if (!App.views[name]) name = 'home';
+    // Profile-gated tabs (e.g. chores hidden on the Helen+Ian frame): refuse
+    // the route entirely - hiding the rail button alone would still allow
+    // navigation via a stale hash (challenger finding).
+    var prof = window.HACONFIG && HACONFIG.profile();
+    if (prof && prof.hideTabs && prof.hideTabs.indexOf(name) >= 0) name = 'home';
     if (App.current && App.current !== name && App.views[App.current].hide) App.views[App.current].hide();
     App.$$('.view').forEach(function (v) { v.classList.toggle('is-active', v.dataset.view === name); });
     App.$$('.rail-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.go === name); });
@@ -168,6 +173,8 @@
   }
   App.on('data', markStale);
   App.on('data', function () { App.applyNightTheme(); });
+  App.on('minute', function () { App.applyNightTheme(); }); // hour-fallback + sunset/sunrise when the sun entity is quiet
+  App.on('mode', function () { App.applyBrightness(); });
   App.on('time', markStale);
   App.rerender = function () {
     if (App.current) App.views[App.current].show($('#view-' + App.current), { rerender: true });
@@ -243,20 +250,62 @@
   // Computes once per data event; classList.toggle with a boolean is a no-op
   // when the value hasn't changed. Falls back to App.isNight() if sun.sun is
   // unavailable (boot race, HA offline). sun.sun: 'below_horizon' = night.
-  App.applyNightTheme = function () {
+  // The ONE definition of "it is night" for theme purposes: profile-gated,
+  // sun-driven, hour fallback when the sun entity is missing. The theme
+  // classes, the idle-overlay choice and the dimmer all call this - one
+  // predicate, no drift (the sunset-to-22:00 ambient-photo bug was born
+  // from a duplicate definition).
+  App.isNightThemeActive = function () {
     var HC = window.HACONFIG;
-    if (!HC) return;
+    if (!HC) return false;
     var prof = HC.profile();
-    // Clear first (challenger finding 3): if nightMode is ever turned off on
-    // this profile at runtime, the classes must not linger - especially the
-    // html-level one, which would amber-colour everything outside #stage.
-    document.documentElement.classList.toggle('night-theme', false);
-    document.getElementById('stage').classList.toggle('night-theme', false);
-    if (!prof.nightMode) return;
+    if (!prof.nightMode) return false;
     var sun = HA.state('sun.sun');
-    var isNight = (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+    return (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+  };
+
+  App.applyNightTheme = function () {
+    var isNight = App.isNightThemeActive();
     document.documentElement.classList.toggle('night-theme', isNight);
     document.getElementById('stage').classList.toggle('night-theme', isNight);
+    App.applyBrightness();
+  };
+
+  // ------------------------------------------------------------ frame brightness
+  // Real backlight control via the kiosk APK bridge (window.Frame.brightness,
+  // float 0.01-1.0; note -1.0 would restore the system default - never sent).
+  // No-op in dev browsers and demo mode. Per-frame prefs in localStorage as
+  // integer percent 1-100. Night brightness applies whenever the night theme
+  // is active OR the night/nightdash idle overlays are up (every frame after
+  // 22:00); day brightness otherwise.
+  var BRIGHT_DEFAULT = { day: 100, night: 40 };
+  function brightPref(kind) {
+    var v = parseInt((localStorage.getItem('hq-brightness-' + kind) || ''), 10);
+    return (v >= 1 && v <= 100) ? v : BRIGHT_DEFAULT[kind];
+  }
+  App.brightnessLevel = function (kind) { return brightPref(kind); };
+  App.brightnessSet = function (kind, pct) {
+    var p = Math.max(1, Math.min(100, Math.round(pct)));
+    localStorage.setItem('hq-brightness-' + kind, String(p));
+    App.applyBrightness();
+    return p;
+  };
+  App.nightDim = function () {
+    return App.isNightThemeActive() || App.mode === 'night' || App.mode === 'nightdash';
+  };
+  App.applyBrightness = function () {
+    if (!window.Frame || !window.Frame.brightness) return;
+    var pct = App.nightDim() ? brightPref('night') : brightPref('day');
+    try { window.Frame.brightness(pct / 100); } catch (e) { }
+  };
+
+  // ------------------------------------------------------------ profile rail gating
+  App.applyProfileRail = function () {
+    var prof = window.HACONFIG && HACONFIG.profile();
+    var hide = (prof && prof.hideTabs) || [];
+    App.$$('.rail-item[data-go]').forEach(function (b) {
+      b.style.display = hide.indexOf(b.dataset.go) >= 0 ? 'none' : '';
+    });
   };
 
   // ------------------------------------------------------------ modes: day / ambient / night
@@ -288,7 +337,7 @@
     if (idleSec >= App.idle.ambient) {
       App.closeSheet();
       App.go(idleTarget());
-      App.setMode(App.isNight() ? 'night' : 'ambient');
+      App.setMode(App.isNightThemeActive() || App.isNight() ? 'night' : 'ambient');
     }
   }
   App.resetIdle = function () { idleSec = 0; };
@@ -331,6 +380,34 @@
     App.go(location.hash.slice(1) || landing);
     tick();
     setInterval(tick, 1000);
+    $('#railSettings').addEventListener('click', function () {
+      var d = App.brightnessLevel('day'), n = App.brightnessLevel('night');
+      var close = App.sheet(
+        '<div class="set-sheet">' +
+        '<div class="label">Settings \u00B7 Screen brightness</div>' +
+        '<div class="label">Day</div>' +
+        '<div class="set-row"><input type="range" min="1" max="100" value="' + d + '" id="setDay"><span class="num" id="setDayV">' + d + '%</span></div>' +
+        '<div class="label">Night</div>' +
+        '<div class="set-row"><input type="range" min="1" max="100" value="' + n + '" id="setNight"><span class="num" id="setNightV">' + n + '%</span></div>' +
+        '<small class="set-note">Per frame. Night applies from sunset, on the night screen and the red clock; day otherwise. The night screen also has its own + / \u2212 controls.</small>' +
+        '<div class="ac-sheet-actions"><button class="rz-act rz-stop" data-setclose>Close</button></div></div>',
+        {
+          onMount: function (sheet) {
+            function hook(id, kind, out) {
+              var r = sheet.querySelector(id);
+              r.addEventListener('input', function () {
+                var stored = App.brightnessSet(kind, +r.value);
+                sheet.querySelector(out).textContent = stored + '%';
+                r.value = stored;
+              });
+            }
+            hook('#setDay', 'day', '#setDayV');
+            hook('#setNight', 'night', '#setNightV');
+            sheet.querySelector('[data-setclose]').addEventListener('click', close);
+          }
+        });
+    });
+    App.applyProfileRail();
     App.emit('ready');
     refreshStale(1500);
   };
