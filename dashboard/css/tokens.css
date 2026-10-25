@@ -52,6 +52,11 @@
    B/R ratio < 0.30 on all text (1800K amber ≈ candlelight).
    --ok changed from cool green to warm golden (B/R = 0.13).
    --ink-rgb must match --ink so translucent washes stay warm.
+   Ramp targets >=4.5:1 for 16px+ wall text; ink > ink-2 > mute.
+   The class is applied to BOTH html and #stage (app.js applyNightTheme):
+   body { color: var(--ink) } resolves at body, which sits ABOVE #stage, so
+   a stage-only class left every colour-inheriting element day-black at
+   night (the unreadable tile-names/temperature bug).
    Hard-coded #fff surfaces have .night-theme overrides in base.css. */
 .night-theme {
   --paper: #120a06;
@@ -59,9 +64,9 @@
   --card: #170d08;
   --ink: #ff9e42;
   --ink-rgb: 255 158 66;
-  --ink-2: #cc7e36;
-  --mute: #705030;
-  --line: #28160c;
+  --ink-2: #d98c3f;
+  --mute: #ba7433;
+  --line: #422610;
   --ok: #c4821a;
   --ok-rgb: 196 130 26;
   --warm: #ff9500;

@@ -39,5 +39,5 @@
 .night-theme .amb-next { background: rgba(255, 158, 66, .16); }
 .night-theme .amb-next i { box-shadow: 0 0 0 2px #ff9e42; }
 .night-theme .amb-who .avatar--away { background: rgba(18, 10, 6, .5); }
-.night-theme .amb-wx .i { color: #cc7e36; }
+.night-theme .amb-wx .i { color: var(--ink-2); }
 .night-theme .night { background: #120a06; }

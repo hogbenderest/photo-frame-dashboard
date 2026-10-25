@@ -15,6 +15,12 @@
 .tile-state { font-size: var(--fs-min); font-weight: 700; color: var(--mute); }
 .tile-area { font-size: var(--fs-min); color: var(--mute); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .tile.is-dead { opacity: .4; }
+/* Dead tiles at night (challenger finding 2, accepted as documented): kept
+   deliberately dim - an unreachable light is status, not an action - but
+   nudged from .4 so the name stays distinguishable. State text on dead
+   tiles is intentionally below AA contrast; do not 'fix' without a design
+   pass. */
+.night-theme .tile.is-dead { opacity: .55; }
 .tile.is-holding { border-color: var(--ink); }
 .lg-bright { min-width: 600px; }
 .lg-bright-name { font-size: var(--fs-l); margin: 4px 0 16px; }

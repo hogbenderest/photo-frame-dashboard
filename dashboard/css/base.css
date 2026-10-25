@@ -64,7 +64,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .night-theme .banner-btn--solid { background: var(--ink); color: #120a06; }
 .night-theme .banner--ink .banner-btn--solid { background: #ff9e42; color: #120a06; }
 .night-theme .toast { background: rgba(23, 13, 8, .95); color: #ff9e42; }
-.night-theme .toast-undo { color: #cc7e36; }
+.night-theme .toast-undo { color: var(--ink-2); }
 .night-theme .toast-undo:active { background: rgba(255, 158, 66, .25); }
 .night-theme .banner--ink .banner-btn { background: rgba(255, 158, 66, .12); }
 .night-theme .sheet-scrim { background: rgba(18, 10, 6, .7); }

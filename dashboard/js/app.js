@@ -247,9 +247,15 @@
     var HC = window.HACONFIG;
     if (!HC) return;
     var prof = HC.profile();
+    // Clear first (challenger finding 3): if nightMode is ever turned off on
+    // this profile at runtime, the classes must not linger - especially the
+    // html-level one, which would amber-colour everything outside #stage.
+    document.documentElement.classList.toggle('night-theme', false);
+    document.getElementById('stage').classList.toggle('night-theme', false);
     if (!prof.nightMode) return;
     var sun = HA.state('sun.sun');
     var isNight = (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+    document.documentElement.classList.toggle('night-theme', isNight);
     document.getElementById('stage').classList.toggle('night-theme', isNight);
   };
 
