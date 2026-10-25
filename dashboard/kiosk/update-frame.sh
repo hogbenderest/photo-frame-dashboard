@@ -48,6 +48,13 @@ echo "Rebundling kiosk..."
 rm -rf "$ROOT/dashboard/kiosk/assets/dashboard"
 cp -r "$ROOT/dashboard/dist" "$ROOT/dashboard/kiosk/assets/dashboard"
 
+# Watchdog deploy sentinel: the root cron watchdog stands down while we are
+# mid-install (it would otherwise see a missing app + stale heartbeat and
+# start "recovering" a frame we are actively pushing to).
+if [[ -n "$IP" ]]; then
+  adb -s "$IP" shell "su 0 touch /data/local/tmp/hq-watchdog/deploy" >/dev/null 2>&1 || true
+fi
+
 # Per-frame ha.json: copy in AFTER the dist wipe, BEFORE the build. Never
 # committed; assets/ha.json stays gitignored.
 if [[ -n "$HA_JSON" ]]; then
@@ -63,4 +70,7 @@ adb -s "$IP" install -r "$ROOT/dashboard/kiosk/build/homehq.apk"
 adb -s "$IP" shell am force-stop com.wesbos.homehq
 sleep 1
 adb -s "$IP" shell am start -n com.wesbos.homehq/.MainActivity
+if [[ -n "$IP" ]]; then
+  adb -s "$IP" shell "su 0 rm -f /data/local/tmp/hq-watchdog/deploy" >/dev/null 2>&1 || true
+fi
 echo "Done - dashboard updated on $IP."

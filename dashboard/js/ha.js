@@ -304,6 +304,19 @@
     });
   }
 
+  // ------------------------------------------------------------ keep-alive
+  // The XR819 radio deep-sleeps 15 s after the last packet on wlan0 (the
+  // system's IDLETIMER netlink rule), which strands adb and starves push
+  // updates. A WS ping every 10 s keeps the interface under that threshold
+  // on wall power. Authenticated on the existing connection - no extra
+  // HTTP path, no preflight, one tiny frame each way. The pong arrives as
+  // an unclaimed result id and is ignored by the handler above.
+  setInterval(function () {
+    if (HA.status === 'live' && HA.ws && HA.ws.readyState === 1) {
+      try { send({ type: 'ping' }); } catch (e) { }
+    }
+  }, 10000);
+
   // ------------------------------------------------------------ boot
   HA.init = function () {
     var q = new URLSearchParams(location.search);

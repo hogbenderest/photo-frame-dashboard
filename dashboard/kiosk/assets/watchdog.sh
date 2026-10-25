@@ -1,0 +1,90 @@
+#!/system/bin/sh
+# HQ frame watchdog - half-hourly, runs as ROOT via busybox crond.
+# Escalation ladder (challenger-reviewed design, revised after on-device
+# findings):
+#   check   : app process (ps), loopback AssetServer HTTP probe, gateway ping
+#             (3/3 loss), deploy sentinel
+#   act     : am start / force-stop+am start / wifi toggle
+#   reboot  : only after 3 consecutive failing checks AND >6h since the last
+#             watchdog reboot (hard cap against reboot loops)
+# Layer 2 (MainActivity webWatchdog) owns JS-level health: reload the WebView
+# on a stale in-app beat, then escalate its own process restart. Root cron
+# CANNOT read app data on this vendor build (kernel hook - verified), so this
+# layer probes the AssetServer over loopback HTTP instead: that uniquely
+# catches a dead server thread, which a WebView reload cannot fix.
+# Everything is logged; log caps at 100KB with one .1 backup.
+WD=/data/local/tmp/hq-watchdog
+LOG=$WD/watchdog.log
+ST=$WD/state
+PKG=com.wesbos.homehq
+ACT=com.wesbos.homehq/.MainActivity
+GW=192.168.86.1
+
+log() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
+
+# --- log rotation: cap 100KB, keep one backup ---
+LOGSZ=0
+[ -f "$LOG" ] && LOGSZ=$(wc -c < "$LOG" 2>/dev/null || echo 0)
+if [ "$LOGSZ" -gt 102400 ]; then mv -f "$LOG" "$LOG.1"; : > "$LOG"; fi
+
+# --- deploy in progress: log and stand down (update-frame.sh sets this) ---
+if [ -f $WD/deploy ]; then log "deploy sentinel present - skipping check"; exit 0; fi
+
+# --- state: consecutive failures + last reboot time ---
+fail=0; last_reboot=0
+[ -f $ST ] && . $ST
+
+# --- checks ---
+alive=$(ps | grep $PKG | grep -v grep | head -1)
+srv_ok=0
+busybox-smp wget -q -T 5 -O /dev/null http://127.0.0.1:8123/index.html 2>/dev/null && srv_ok=1
+gw_ok=1
+ping -c 3 -W 2 $GW >/dev/null 2>&1 || gw_ok=0
+
+log "check: app=${alive:+alive} srv=$srv_ok gw=$gw_ok fail=$fail"
+
+problem=""
+[ -z "$alive" ] && problem="app-dead"
+[ -n "$alive" ] && [ "$srv_ok" = "0" ] && problem="$problem server-dead"
+[ "$gw_ok" = "0" ] && problem="$problem gw-unreachable"
+
+if [ -z "$problem" ]; then
+  echo "fail=0 last_reboot=$last_reboot" > $ST
+  exit 0
+fi
+
+log "PROBLEM:$problem (check $((fail + 1)))"
+fail=$((fail + 1))
+now=$(date +%s)
+echo "fail=$fail last_reboot=$last_reboot" > $ST
+
+# --- actions ---
+if [ -z "$alive" ]; then
+  log "action: am start (app process missing)"
+  am start -n $ACT
+  exit 0
+fi
+if [ "$srv_ok" = "0" ]; then
+  log "action: force-stop + am start (AssetServer dead - reload cannot fix)"
+  am force-stop $PKG
+  sleep 5
+  am start -n $ACT
+fi
+if [ "$gw_ok" = "0" ] && [ "$fail" -ge 2 ]; then
+  log "action: wifi toggle (gateway unreachable 3/3 on consecutive checks)"
+  svc wifi disable
+  sleep 3
+  svc wifi enable
+fi
+
+# --- reboot: 3 consecutive failing checks, capped at one per 6 hours ---
+if [ "$fail" -ge 3 ]; then
+  if [ $((now - last_reboot)) -gt 21600 ]; then
+    log "action: REBOOT (3 consecutive failures, ${last_reboot}s was last)"
+    echo "fail=0 last_reboot=$now" > $ST
+    sync
+    reboot
+  else
+    log "reboot suppressed - within 6h of last watchdog reboot"
+  fi
+fi

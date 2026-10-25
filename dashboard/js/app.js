@@ -349,7 +349,7 @@
   }
 
   // ------------------------------------------------------------ clock tick
-  var lastMin = -1;
+  var lastMin = -1, beatCount = 0;
   function tick() {
     var n = App.now();
     App.emit('second', n);
@@ -357,6 +357,14 @@
       lastMin = n.getMinutes();
       $('#railClock').innerHTML = '<b>' + App.fmt.time(n, false) + '</b><span>' + App.fmt.ampm(n) + '</span>';
       App.emit('minute', n);
+    }
+    // Heartbeat every 30 s, UNCONDITIONAL of HA status: it proves the JS
+    // loop itself is alive, so the watchdog can tell a hung WebView from a
+    // lost HA connection. The bridge writes elapsedRealtime to a file the
+    // root cron watchdog reads.
+    if (++beatCount >= 30) {
+      beatCount = 0;
+      if (window.Frame && window.Frame.heartbeat) { try { window.Frame.heartbeat(); } catch (e) { } }
     }
     onIdleTick();
   }

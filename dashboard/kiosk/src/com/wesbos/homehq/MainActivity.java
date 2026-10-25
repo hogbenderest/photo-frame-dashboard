@@ -5,9 +5,13 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
@@ -102,6 +106,9 @@ public class MainActivity extends Activity {
     } catch (Exception e) {
       Log.w(TAG, "AssetServer failed to start: " + e);
     }
+
+    startWatchdog();
+    handler.postDelayed(webWatchdog, 60000);
 
     if (getIntent().getBooleanExtra("seedca", false)) seedCertsFromAssets();
 
@@ -221,6 +228,105 @@ public class MainActivity extends Activity {
     if (web.canGoBack()) web.goBack();
   }
 
+  // ------------------------------------------------------------ watchdog (3 layers)
+  // Layer 1: the page's 30 s tick calls Frame.heartbeat(), which stamps
+  // elapsedRealtime into MEMORY below. Fresh beat = the whole JS -> WebView ->
+  // bridge chain is alive, independent of HA status. In-memory on purpose:
+  // root cannot read app data on this vendor build (kernel hook, same family
+  // as /data/misc/dhcp - verified live), so Layer 3 never touches the beat; it
+  // probes the loopback AssetServer over HTTP instead.
+  // Layer 2 (below): beat stale >5 min -> reload the WebView; still stale 5 min
+  // after a reload -> escalate: a root child (which survives our death)
+  // force-stops the app and am-starts it; Android brings HOME back fresh.
+  // Layer 3 (busybox crond, root, half-hourly): app process, AssetServer HTTP
+  // probe, gateway ping; escalates am start -> force-stop+start -> wifi toggle
+  // -> reboot (3 consecutive failures, 1 reboot/6h cap). See assets/watchdog.sh.
+  private volatile long lastBeatMs = 0;
+
+  private final Runnable webWatchdog = new Runnable() {
+    @Override
+    public void run() {
+      handler.postDelayed(this, 60000);
+      try {
+        long staleMs = SystemClock.elapsedRealtime() - lastBeatMs;
+        if (lastBeatMs > 0 && staleMs > 300000) {
+          if (SystemClock.elapsedRealtime() - lastReloadAt > 300000) {
+            Log.w(TAG, "JS beat stale " + (staleMs / 1000) + "s - reloading WebView");
+            lastReloadAt = SystemClock.elapsedRealtime();
+            web.reload();
+          } else {
+            // Reload was tried within the window and the beat is STILL stale:
+            // the page is not recovering. Kill ourselves via a root child
+            // (it survives our death), then am start; HOME comes back fresh.
+            Log.w(TAG, "beat stale after reload - escalating process restart");
+            try {
+              root("am force-stop com.wesbos.homehq; sleep 5; am start -n com.wesbos.homehq/.MainActivity");
+            } catch (Exception e) {
+              Log.w(TAG, "escalation failed: " + e);
+            }
+            return; // process is about to die; stop rescheduling
+          }
+        }
+      } catch (Exception e) {
+        // ignore - the watchdog must never throw out of the handler
+      }
+    }
+  };
+  private long lastReloadAt = 0;
+
+  /** Copies an APK asset to the app cache dir (app-writable staging). */
+  private File copyAsset(String name) throws Exception {
+    File out = new File(getCacheDir(), name);
+    InputStream in = getAssets().open(name);
+    FileOutputStream fos = new FileOutputStream(out);
+    byte[] buf = new byte[8192];
+    int n;
+    while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+    fos.close();
+    in.close();
+    return out;
+  }
+
+  private int root(String cmd) throws Exception {
+    Process p = Runtime.getRuntime().exec(new String[]{"su", "0", "sh", "-c", cmd});
+    return p.waitFor();
+  }
+
+  /**
+   * Installs + starts Layer 3. The script ships as an APK asset and is
+   * re-copied on every boot. busybox crond is unusable on this build (it
+   * getpwnam()s the crontab filename and Android 6 has no /etc/passwd -
+   * "ignoring file 'root' (no such user)"), so the scheduler is a plain
+   * setsid-detached while-loop: busybox multi-call keeps the ps NAME
+   * "busybox-smp", so the census greps /proc/<pid>/cmdline (first token must
+   * be busybox - that also stops the installing shell self-matching).
+   * setsid + detached stdio reparents the loop to init: it survives the app,
+   * su sessions and process-group kills; onCreate re-runs this idempotently.
+   * The loop fires the watchdog immediately once (the boot-time check), then
+   * every ~28 minutes.
+   */
+  private void startWatchdog() {
+    try {
+      File sh = copyAsset("watchdog.sh");
+      final String wd = "/data/local/tmp/hq-watchdog";
+      String c = "mkdir -p " + wd +
+          " && cp " + sh.getAbsolutePath() + " " + wd + "/watchdog.sh" +
+          " && chmod 755 " + wd + "/watchdog.sh" +
+          // one-time migration: kill any busybox crond from earlier attempts
+          " && for d in /proc/[0-9]*; do" +
+          " if grep -qa '^busybox' $d/cmdline 2>/dev/null && grep -qa crond $d/cmdline 2>/dev/null; then kill ${d#/proc/} 2>/dev/null; fi;" +
+          " done; n=0; for d in /proc/[0-9]*; do" +
+          " if grep -qa '^busybox' $d/cmdline 2>/dev/null && grep -qa watchdog.sh $d/cmdline 2>/dev/null; then n=$((n+1)); fi;" +
+          " done; [ $n -gt 0 ] || (busybox-smp setsid busybox-smp sh -c" +
+          " '/system/bin/sh " + wd + "/watchdog.sh; while true; do sleep 1700; /system/bin/sh " + wd + "/watchdog.sh; done'" +
+          " </dev/null >/dev/null 2>&1 &)";
+      int rc = root(c);
+      Log.i(TAG, "watchdog install rc=" + rc);
+    } catch (Exception e) {
+      Log.w(TAG, "watchdog setup failed: " + e);
+    }
+  }
+
   /**
    * Backlight dimming for the dashboard: window-level screenBrightness.
    * Value is clamped to [0.01, 1.0] - note 0.0 is the DIMMEST value, not the
@@ -241,6 +347,12 @@ public class MainActivity extends Activity {
           Log.i(TAG, "screenBrightness -> " + lp.screenBrightness);
         }
       });
+    }
+
+    /** Layer 1 beat (monotonic ms since boot, see webWatchdog). Memory only. */
+    @JavascriptInterface
+    public void heartbeat() {
+      lastBeatMs = SystemClock.elapsedRealtime();
     }
   }
 }
