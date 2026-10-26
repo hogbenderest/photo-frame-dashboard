@@ -48,29 +48,36 @@
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
 
-/* Night theme: sleep-safe warm palette (challenger-reviewed, science-based).
-   B/R ratio < 0.30 on all text (1800K amber ≈ candlelight).
-   --ok changed from cool green to warm golden (B/R = 0.13).
-   --ink-rgb must match --ink so translucent washes stay warm.
-   Ramp targets >=4.5:1 for 16px+ wall text; ink > ink-2 > mute.
+/* Night theme: pure red (G=0, B=0) for maximum melatonin safety.
+   Red at ~620nm has essentially zero melatonin suppression.
+   --alert becomes a deliberate WHITE exception so alerts stay visible
+   against pure red (otherwise they vanish at 1.1:1 contrast).
+   --ink luminance is only 21% of white; the night brightness default
+   compensates (app.js BRIGHT_DEFAULT). The ramp accepts that --mute
+   is below AA for 16px text - this is a sleep-dim display, not a
+   document reader; non-critical labels accept the dimness.
    The class is applied to BOTH html and #stage (app.js applyNightTheme):
    body { color: var(--ink) } resolves at body, which sits ABOVE #stage, so
    a stage-only class left every colour-inheriting element day-black at
    night (the unreadable tile-names/temperature bug).
    Hard-coded #fff surfaces have .night-theme overrides in base.css. */
 .night-theme {
-  --paper: #120a06;
-  --paper-2: #1e120a;
-  --card: #170d08;
-  --ink: #ff9e42;
-  --ink-rgb: 255 158 66;
-  --ink-2: #d98c3f;
-  --mute: #ba7433;
-  --line: #422610;
-  --ok: #c4821a;
-  --ok-rgb: 196 130 26;
-  --warm: #ff9500;
-  --warm-rgb: 255 149 0;
-  --night: #d8321f;
-  --c-ink: #120a06;
+  --paper: #140000;
+  --paper-2: #1a0000;
+  --card: #1a0000;
+  --ink: #ff0000;
+  --ink-rgb: 255 0 0;
+  --ink-2: #e00000;
+  --mute: #8c0000;
+  --line: #3c0000;
+  --ok: #ff0000;
+  --ok-rgb: 255 0 0;
+  --amber: #ff0000;
+  --amber-rgb: 255 0 0;
+  --warm: #ff0000;
+  --warm-rgb: 255 0 0;
+  --night: #ff0000;
+  --alert: #ffffff;
+  --alert-rgb: 255 255 255;
+  --c-ink: #140000;
 }

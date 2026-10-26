@@ -26,27 +26,26 @@
    bottom-right, dimmer controls in the corner. No photo stage at night. */
 .night { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 66; background: #000; display: none; cursor: pointer; }
 .stage[data-mode="night"] .night { display: block; }
-.nt-inner { position: absolute; left: 60px; right: 60px; bottom: 108px; display: flex; justify-content: space-between; align-items: flex-end; text-align: left; color: #B8281A; }
+.nt-inner { position: absolute; left: 60px; right: 60px; bottom: 108px; display: flex; justify-content: space-between; align-items: flex-end; text-align: left; color: #b00000; }
 .nt-left { display: flex; flex-direction: column; gap: 14px; }
-.nt-time { font-size: 220px; line-height: .8; letter-spacing: -.04em; color: #C22C1C; }
-.nt-date { font-family: var(--serif); font-size: 34px; color: #A02618; }
+.nt-time { font-size: 220px; line-height: .8; letter-spacing: -.04em; color: #ff0000; }
+.nt-date { font-family: var(--serif); font-size: 34px; color: #860000; }
 .nt-right { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; text-align: right; }
-.nt-line { font-size: 26px; display: flex; align-items: center; gap: 10px; color: #A02618; }
-.nt-line b { color: #C22C1C; }
-.nt-lock { font-size: 18px; display: flex; align-items: center; gap: 8px; color: #7A1D12; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nt-line { font-size: 26px; display: flex; align-items: center; gap: 10px; color: #860000; }
+.nt-line b { color: #ff0000; }
+.nt-lock { font-size: 18px; display: flex; align-items: center; gap: 8px; color: #580000; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .nt-dim { position: absolute; right: 60px; bottom: 32px; display: flex; align-items: center; gap: 12px; }
-.nt-dimbtn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #7A1D12; color: #C22C1C; display: grid; place-items: center; background: rgba(122, 29, 18, .18); }
-.nt-dimbtn:active { background: rgba(122, 29, 18, .4); }
-.nt-dimlvl { font-size: 22px; color: #A02618; min-width: 64px; text-align: center; }
+.nt-dimbtn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #580000; color: #ff0000; display: grid; place-items: center; background: rgba(88, 0, 0, .18); }
+.nt-dimbtn:active { background: rgba(88, 0, 0, .4); }
+.nt-dimlvl { font-size: 22px; color: #860000; min-width: 64px; text-align: center; }
 
-/* ---- night-theme warm overrides for ambient overlay ----
-   The ambient overlay hard-codes white text and black scrim. In warm night
-   mode, all text shifts to 1800K amber (#ff9e42, B/R=0.26) and the
-   background/scrim shift to warm black (#120a06). */
-.night-theme .ambient { background: #120a06; color: #ff9e42; }
-.night-theme .amb-scrim { background: linear-gradient(0deg, rgba(18, 10, 6, .85), rgba(18, 10, 6, 0)); }
-.night-theme .amb-next { background: rgba(255, 158, 66, .16); }
-.night-theme .amb-next i { box-shadow: 0 0 0 2px #ff9e42; }
-.night-theme .amb-who .avatar--away { background: rgba(18, 10, 6, .5); }
+/* ---- night-theme pure-red overrides ----
+   The user's rule is absolute: G=0, B=0 in night mode. The night clock
+   overlay colours are harmonised to the same pure-red family. */
+.night-theme .ambient { background: #140000; color: #ff0000; }
+.night-theme .amb-scrim { background: linear-gradient(0deg, rgba(20, 0, 0, .85), rgba(20, 0, 0, 0)); }
+.night-theme .amb-next { background: rgba(255, 0, 0, .16); color: #140000; }
+.night-theme .amb-next i { box-shadow: 0 0 0 2px #ff0000; }
+.night-theme .amb-who .avatar--away { background: rgba(20, 0, 0, .5); }
 .night-theme .amb-wx .i { color: var(--ink-2); }
-.night-theme .night { background: #120a06; }
+.night-theme .night { background: #140000; }

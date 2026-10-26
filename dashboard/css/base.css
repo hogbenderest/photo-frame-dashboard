@@ -56,18 +56,18 @@ ul { margin: 0; padding: 0; list-style: none; }
    color: #fff" already inverts (dark text on warm chip). Surfaces that hard-code
    #fff as a background or text get warm amber overrides.
    All colours maintain B/R < 0.30 for sleep safety (melatonin). */
-.night-theme .label--light { color: rgba(255, 158, 66, .72); }
-.night-theme .seg--glass button.is-on { background: #ff9e42; color: #120a06; }
-.night-theme .pill { background: rgba(255, 158, 66, .12); }
-.night-theme .pill--alert { background: #ff9e42; color: var(--alert); }
-.night-theme .pill--soon { background: var(--ink); color: #120a06; }
-.night-theme .banner-btn--solid { background: var(--ink); color: #120a06; }
-.night-theme .banner--ink .banner-btn--solid { background: #ff9e42; color: #120a06; }
-.night-theme .toast { background: rgba(23, 13, 8, .95); color: #ff9e42; }
+.night-theme .label--light { color: rgba(255, 0, 0, .72); }
+.night-theme .seg--glass button.is-on { background: #ff0000; color: #140000; }
+.night-theme .pill { background: rgba(255, 0, 0, .12); }
+.night-theme .pill--alert { background: #ff0000; color: #ffffff; }
+.night-theme .pill--soon { background: var(--ink); color: #140000; }
+.night-theme .banner-btn--solid { background: var(--ink); color: #140000; }
+.night-theme .banner--ink .banner-btn--solid { background: #ff0000; color: #140000; }
+.night-theme .toast { background: rgba(26, 0, 0, .95); color: #ff0000; }
 .night-theme .toast-undo { color: var(--ink-2); }
-.night-theme .toast-undo:active { background: rgba(255, 158, 66, .25); }
-.night-theme .banner--ink .banner-btn { background: rgba(255, 158, 66, .12); }
-.night-theme .sheet-scrim { background: rgba(18, 10, 6, .7); }
+.night-theme .toast-undo:active { background: rgba(255, 0, 0, .25); }
+.night-theme .banner--ink .banner-btn { background: rgba(255, 0, 0, .12); }
+.night-theme .sheet-scrim { background: rgba(20, 0, 0, .7); }
 .night-theme .banner { background: var(--card); }
 
 /* Suppress nightdash filter on night-theme profiles: the red-clock tap would

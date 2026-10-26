@@ -278,7 +278,7 @@
   // integer percent 1-100. Night brightness applies whenever the night theme
   // is active OR the night/nightdash idle overlays are up (every frame after
   // 22:00); day brightness otherwise.
-  var BRIGHT_DEFAULT = { day: 100, night: 40 };
+  var BRIGHT_DEFAULT = { day: 100, night: 85 };
   function brightPref(kind) {
     var v = parseInt((localStorage.getItem('hq-brightness-' + kind) || ''), 10);
     return (v >= 1 && v <= 100) ? v : BRIGHT_DEFAULT[kind];
