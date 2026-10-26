@@ -313,13 +313,13 @@
     // Profiles list ONE OR MORE rooms: multi-room profiles (living, study)
     // render every listed room's controls on a single Room page - no tabs.
     profiles: {
-      living:    { name: 'Living Room', landing: 'home', rooms: ['patio', 'frontlounge', 'family', 'kitchen', 'dining', 'theatre'], photosManifest: '/local/frame-photos/frame-photos.js' },
+      living:    { name: 'Living Room', landing: 'home', rooms: ['patio', 'frontlounge', 'family', 'kitchen', 'dining', 'theatre'], photosManifest: '/local/frame-photos/frame-photos.js', nightMode: true },
       helen_ian: { name: 'Helen + Ian', landing: 'room', rooms: ['helen_ian'], photosManifest: '/local/frame-photos/helen_ian/frame-photos.js', nightMode: true, hideTabs: ['tasks'] },
       alexa:     { name: 'Alexa',       landing: 'room', rooms: ['alexa'],     photosManifest: '/local/frame-photos/alexa/frame-photos.js', nightMode: true },
       kyle:      { name: 'Kyle',        landing: 'room', rooms: ['kyle'],      photosManifest: '/local/frame-photos/kyle/frame-photos.js' },
       marcus:    { name: 'Marcus',      landing: 'room', rooms: ['marcus'],    photosManifest: '/local/frame-photos/marcus/frame-photos.js' },
       connor:    { name: 'Connor',      landing: 'room', rooms: ['connor'],    photosManifest: '/local/frame-photos/connor/frame-photos.js' },
-      study:     { name: 'Study',       landing: 'room', rooms: ['study', 'upstairs'], photosManifest: '/local/frame-photos/study/frame-photos.js' }
+      study:     { name: 'Study',       landing: 'room', rooms: ['study', 'upstairs'], photosManifest: '/local/frame-photos/study/frame-photos.js', nightMode: true }
     },
     rooms: {
       patio:     { name: 'Patio', kind: 'patio' },

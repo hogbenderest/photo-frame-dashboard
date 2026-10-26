@@ -107,7 +107,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .rail-item--set span { font-size: 12px; letter-spacing: .02em; }
 
 /* Settings sheet (brightness) */
-.set-sheet { display: flex; flex-direction: column; gap: 12px; min-width: 560px; }
+.set-sheet { display: flex; flex-direction: column; gap: 12px; }
 .set-row { display: flex; align-items: center; gap: 18px; }
 .set-row input[type=range] { flex: 1; height: 60px; }
 .set-row .num { font-size: 36px; font-weight: 800; min-width: 96px; text-align: right; }
@@ -232,6 +232,8 @@ button.card:active, .h-hero:active, .h-photo:active { transform: scale(.985); }
   position: absolute; left: 50%; top: 50%;
   width: 620px; max-height: 720px; overflow: auto;
   background: var(--paper); border-radius: 28px;
+  border: 2px solid var(--line);
+  padding: 40px 44px 40px;
   transform: translate(-50%, -44%) scale(.97); opacity: 0;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
 }
@@ -242,7 +244,6 @@ button.card:active, .h-hero:active, .h-photo:active { transform: scale(.985); }
   width: var(--tap); height: var(--tap); border-radius: 50%;
   display: grid; place-items: center; background: rgba(0, 0, 0, .08);
 }
-.sheet-pad { padding: 34px 36px 32px; }
 .sheet-h { font-size: 52px; line-height: 1; margin: 6px 0 22px; }
 .sheet-p { font-size: 20px; color: var(--ink-2); margin: -8px 0 24px; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 26px; }
