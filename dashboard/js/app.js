@@ -264,10 +264,28 @@
     return (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
   };
 
+  // Which idle overlay belongs on screen right now. Single source for BOTH
+  // the idle-entry decision (onIdleTick) and re-evaluation while already
+  // idle (applyNightTheme): a frame that idled into the night clock at
+  // sunset must flip to the ambient overlay at sunrise - the decision was
+  // previously made once at idle-entry and never revisited, so the red
+  // clock stuck on all morning ("night mode won't turn off").
+  App.chooseIdleMode = function () {
+    return (App.isNightThemeActive() || App.isNight()) ? 'night' : 'ambient';
+  };
+
   App.applyNightTheme = function () {
     var isNight = App.isNightThemeActive();
     document.documentElement.classList.toggle('night-theme', isNight);
     document.getElementById('stage').classList.toggle('night-theme', isNight);
+    // Re-evaluate an ALREADY-IDLE overlay: sunrise retires the red clock,
+    // sunset retires the photo screensaver. Only the idle modes reconcile
+    // here; day and nightdash stay user-driven (challenger: extending this
+    // to nightdash would fight the tap-to-peek interaction).
+    if (App.mode === 'night' || App.mode === 'ambient') {
+      var wanted = App.chooseIdleMode();
+      if (wanted !== App.mode) App.setMode(wanted);
+    }
     App.applyBrightness();
   };
 
@@ -293,9 +311,12 @@
   App.nightDim = function () {
     return App.isNightThemeActive() || App.mode === 'night' || App.mode === 'nightdash';
   };
+  var lastBright = null;
   App.applyBrightness = function () {
     if (!window.Frame || !window.Frame.brightness) return;
     var pct = App.nightDim() ? brightPref('night') : brightPref('day');
+    if (pct === lastBright) return; // 'data' fires every ~600 ms; only push real changes to the bridge
+    lastBright = pct;
     try { window.Frame.brightness(pct / 100); } catch (e) { }
   };
 
@@ -311,6 +332,11 @@
   // ------------------------------------------------------------ modes: day / ambient / night
   App.setMode = function (m) {
     var stage = $('#stage');
+    if (m !== App.mode) {
+      // Transition ring buffer for on-frame diagnosis (devtools: App.modeLog)
+      (App.modeLog = App.modeLog || []).push({ t: Date.now(), from: App.mode, to: m });
+      if (App.modeLog.length > 20) App.modeLog.shift();
+    }
     App.mode = m;
     stage.dataset.mode = m;
     App.emit('mode', m);
@@ -331,13 +357,16 @@
   function onIdleTick() {
     idleSec++;
     var blocked = $('#takeover').classList.contains('is-open');
-    if (App.mode === 'nightdash' && idleSec >= 20) { App.setMode('night'); return; }
+    // nightdash (tap-to-peek on frames without nightMode) returns to the
+    // overlay the CURRENT conditions demand - hard-coded 'night' would send
+    // a frame to the red clock after sunrise (challenger P2).
+    if (App.mode === 'nightdash' && idleSec >= 20) { App.setMode(App.chooseIdleMode()); return; }
     if (App.mode !== 'day' || blocked) return;
     if (idleSec === App.idle.home && App.current !== idleTarget() && App.current !== 'photos') { App.closeSheet(); App.go(idleTarget()); }
     if (idleSec >= App.idle.ambient) {
       App.closeSheet();
       App.go(idleTarget());
-      App.setMode(App.isNightThemeActive() || App.isNight() ? 'night' : 'ambient');
+      App.setMode(App.chooseIdleMode());
     }
   }
   App.resetIdle = function () { idleSec = 0; };

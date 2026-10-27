@@ -256,6 +256,13 @@
         for (var id in changes) {
           var d = changes[id];
           if (m.event.a) { if (d) applyCompact(id, d); touch(id); continue; }
+          // Raw-diff ring buffer for sun.sun (devtools: HA.sunDiffLog) so the
+          // next stale-state incident is diagnosable from the frame itself -
+          // the 2026-10-26 sunset updated last_changed but never flipped s.
+          if (id === 'sun.sun' && d && d !== '-') {
+            (HA.sunDiffLog = HA.sunDiffLog || []).push({ t: Date.now(), d: d });
+            if (HA.sunDiffLog.length > 10) HA.sunDiffLog.shift();
+          }
           // Change diff, HA 2026.10 compact format (captured live on-frame
           // 2026-10-18): d["+"] = {s, lu, lc, a:{...}} carries the new state
           // and added/changed attributes; d["-"] = {a: [name, ...]} lists
@@ -316,6 +323,48 @@
       try { send({ type: 'ping' }); } catch (e) { }
     }
   }, 10000);
+
+  // ------------------------------------------------------------ drift heal (REST safety net)
+  // 2026-10-26 incident: a compact diff updated sun.sun's last_changed but
+  // the state never flipped on-frame - the frame kept day colours at 22:10
+  // until an app restart. The subscribe_entities parser looks correct on
+  // read, so these polls are belt-and-suspenders: if any subscribed state
+  // drifts from reality, REST heals it. Guarded merge, never a wholesale
+  // reset (challenger): a poll response in flight while a WS diff lands
+  // must not clobber the newer diff, and views only repaint on a real
+  // state change (no 15-minutely GUI storms).
+  function healEntity(o) {
+    if (!o || !o.entity_id) return false;
+    var id = o.entity_id;
+    var cur = HA.states[id];
+    if (!cur) { put(id, o); touch(id); return true; }
+    var tNew = new Date(o.last_changed || 0).getTime();
+    var tCur = new Date(cur.last_changed || 0).getTime();
+    if (isNaN(tNew)) tNew = 0;
+    if (isNaN(tCur)) tCur = 0;
+    // Newer on the server, OR the incident shape: same last_changed with a
+    // different cached state (the diff carried lc but never applied s).
+    if (tNew > tCur || (tNew === tCur && o.state !== cur.state)) { put(id, o); touch(id); return true; }
+    return false;
+  }
+  // Fast lane every 5 min: sun.sun drives the theme + idle overlay.
+  function pollSun() {
+    if (HA.status !== 'live' || !HA.url) return;
+    rest('/api/states/sun.sun').then(function (d) { healEntity(d); }).catch(function () { });
+  }
+  HA.pollSun = pollSun; // exposed for on-frame verification via devtools
+  setInterval(pollSun, 300000);
+  // Full sweep every 15 min: every subscribed entity whose cached STATE
+  // drifted from HA is healed. Attribute-only refreshes skip the repaint
+  // (put still corrects the cache) - state flips are what broke before.
+  setInterval(function () {
+    if (HA.status !== 'live' || !HA.url) return;
+    var want = {};
+    C.allEntities().forEach(function (id) { want[id] = true; });
+    rest('/api/states').then(function (list) {
+      (list || []).forEach(function (o) { if (want[o.entity_id]) healEntity(o); });
+    }).catch(function () { });
+  }, 900000);
 
   // ------------------------------------------------------------ boot
   HA.init = function () {
