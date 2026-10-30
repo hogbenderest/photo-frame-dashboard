@@ -1,0 +1,24 @@
+/* Gallery theme: warm paper canvas, sage/peach accents, serif headings.
+   The household Overview keeps photography confined to the 400x200 support
+   card - never a half-screen hero (Living Room spec, section 8). */
+:root[data-design="gallery"] {
+  --paper: #eeece5;
+  --paper-2: #e4e1d7;
+  --card: #e4e1d7;
+  --ink: #303d35;
+  --ink-rgb: 48 61 53;
+  --ink-2: #4c5a51;
+  --mute: #697269;
+  --line: #d0d0c3;
+  --alert: #aa3c32;
+  --alert-rgb: 170 60 50;
+  --amber: #a8b894;
+  --amber-rgb: 168 184 148;
+  --ok: #a3b58f;
+  --ok-rgb: 163 181 143;
+  --warm: #eddfcc;
+  --warm-rgb: 237 223 204;
+  --c-ink: #2c3c2c;
+  --r: 16px;
+  --r-s: 10px;
+}

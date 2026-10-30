@@ -1,0 +1,22 @@
+/* Aurora theme: dark navy canvas, pastel feature cards, generous radii. */
+:root[data-design="aurora"] {
+  --paper: #111625;
+  --paper-2: #1a2234;
+  --card: #20283b;
+  --ink: #f3f4fb;
+  --ink-rgb: 243 244 251;
+  --ink-2: #c3cde4;
+  --mute: #a9b4cc;
+  --line: #38435a;
+  --alert: #ff9b92;
+  --alert-rgb: 255 155 146;
+  --amber: #c0b0fa;
+  --amber-rgb: 192 176 250;
+  --ok: #b8e9d2;
+  --ok-rgb: 184 233 210;
+  --warm: #f6c69f;
+  --warm-rgb: 246 198 159;
+  --c-ink: #272040;
+  --r: 26px;
+  --r-s: 14px;
+}

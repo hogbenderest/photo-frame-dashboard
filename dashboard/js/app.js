@@ -131,15 +131,15 @@
   }
   App.go = function (name, opts) {
     opts = opts || {};
-    if (!App.views[name]) name = 'home';
+    if (!App.views[name]) name = (window.HACONFIG && HACONFIG.profile().landing) || 'overview';
     // Profile-gated tabs (e.g. chores hidden on the Helen+Ian frame): refuse
-    // the route entirely - hiding the rail button alone would still allow
+    // the route entirely - hiding the nav button alone would still allow
     // navigation via a stale hash (challenger finding).
     var prof = window.HACONFIG && HACONFIG.profile();
-    if (prof && prof.hideTabs && prof.hideTabs.indexOf(name) >= 0) name = 'home';
+    if (prof && prof.hideTabs && prof.hideTabs.indexOf(name) >= 0) name = prof.landing || 'overview';
     if (App.current && App.current !== name && App.views[App.current].hide) App.views[App.current].hide();
     App.$$('.view').forEach(function (v) { v.classList.toggle('is-active', v.dataset.view === name); });
-    App.$$('.rail-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.go === name); });
+    App.$$('.nav-item').forEach(function (b) { b.classList.toggle('is-active', b.dataset.go === name); });
     App.current = name;
     var view = App.views[name];
     if (!view._built || view._dirty || opts.rerender || (view.minutely && view._min !== minuteKey())) build(name, opts);
@@ -221,6 +221,55 @@
   };
   App.closeSheet = function () {};
 
+  // ------------------------------------------------------------ dialogs (spec'd)
+  // Centre-modal controller per the Living Room spec section 6: focus the
+  // close button on open, trap Tab inside, make the underlying shell inert,
+  // Escape closes, restore focus to the trigger on close. App.sheet stays
+  // for legacy popups; room popups, the mode picker, household doorbell and
+  // critical alerts use this.
+  App.criticalAlertActive = false;
+  App.closeDialog = function () {};
+  App.dialog = function (html, opts) {
+    opts = opts || {};
+    var layer = $('#dialogLayer');
+    var lastFocus = document.activeElement;
+    App.closeDialog();
+    layer.innerHTML = '<div class="dlg-scrim"></div><section class="dlg ' + (opts.cls || '') + '" role="dialog" aria-modal="true">' + html + '</section>';
+    layer.classList.add('is-open');
+    // Inert the shell behind the dialog (spec: modal covers nav and makes it inert)
+    ['bottomNav', 'shellHead'].forEach(function (id) { var el = document.getElementById(id); if (el) el.setAttribute('inert', ''); });
+    var viewsEl = document.querySelector('.views');
+    if (viewsEl) viewsEl.setAttribute('inert', '');
+    var dlg = layer.querySelector('.dlg');
+    function onKey(e) {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      var f = App.$$('button, input, a[href], [tabindex]', dlg).filter(function (el) { return !el.disabled; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    function close() {
+      if (!layer.classList.contains('is-open')) return;
+      document.removeEventListener('keydown', onKey, true);
+      layer.classList.remove('is-open');
+      layer.innerHTML = '';
+      ['bottomNav', 'shellHead'].forEach(function (id) { var el = document.getElementById(id); if (el) el.removeAttribute('inert'); });
+      if (viewsEl) viewsEl.removeAttribute('inert');
+      if (opts.onClose) opts.onClose();
+      if (lastFocus && document.contains(lastFocus)) { try { lastFocus.focus(); } catch (e) { } }
+    }
+    App.closeDialog = close;
+    layer.querySelector('.dlg-scrim').addEventListener('click', close);
+    App.$$('[data-close]', dlg).forEach(function (b) { b.addEventListener('click', close); });
+    if (opts.onMount) opts.onMount(dlg, close);
+    document.addEventListener('keydown', onKey, true);
+    var c = dlg.querySelector('.dlg-x') || App.$$('button, input', dlg)[0];
+    if (c) { try { c.focus(); } catch (e) { } }
+    return close;
+  };
+
   App.centerOf = function (el) {
     var stage = $('#stage').getBoundingClientRect(), r = el.getBoundingClientRect(), k = stage.width / 1280;
     return { x: (r.left + r.width / 2 - stage.left) / k, y: (r.top + r.height / 2 - stage.top) / k };
@@ -246,22 +295,42 @@
     el.addEventListener('pointercancel', cancel);
   };
 
-  // ------------------------------------------------------------ night theme (sun-driven, profile-gated)
-  // Computes once per data event; classList.toggle with a boolean is a no-op
-  // when the value hasn't changed. Falls back to App.isNight() if sun.sun is
-  // unavailable (boot race, HA offline). sun.sun: 'below_horizon' = night.
-  // The ONE definition of "it is night" for theme purposes: profile-gated,
-  // sun-driven, hour fallback when the sun entity is missing. The theme
-  // classes, the idle-overlay choice and the dimmer all call this - one
-  // predicate, no drift (the sunset-to-22:00 ambient-photo bug was born
-  // from a duplicate definition).
+  // ------------------------------------------------------------ night theme
+  // ONE predicate for "it is night", consulted by the theme classes, the
+  // idle-overlay choice (chooseIdleMode), the dimmer (nightDim) and the
+  // night clock - no drift. Resolution order per the Living Room spec:
+  //   1. manual Sleep (persisted per frame; a sun-state change must never
+  //      override it - "Night mode won't turn off" class bugs die here)
+  //   2. profile quiet-hours schedule, when configured
+  //   3. sun.sun below_horizon, with the hour fallback when the entity is
+  //      missing (boot race, HA offline)
+  App.nightOverride = function (v) {
+    try {
+      if (v === undefined) return localStorage.getItem('hq-night-override') || null;
+      if (v === null) localStorage.removeItem('hq-night-override');
+      else localStorage.setItem('hq-night-override', v);
+    } catch (e) { }
+    if (v !== undefined) App.applyNightTheme();
+    return v;
+  };
+  App.autoNight = function () {
+    var prof = window.HACONFIG && HACONFIG.profile();
+    var qh = prof && prof.quietHours;
+    if (qh && typeof qh.start === 'number' && typeof qh.end === 'number') {
+      var h = App.now().getHours();
+      return qh.start <= qh.end ? (h >= qh.start && h < qh.end) : (h >= qh.start || h < qh.end);
+    }
+    var sun = HA.state('sun.sun');
+    return (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+  };
   App.isNightThemeActive = function () {
     var HC = window.HACONFIG;
     if (!HC) return false;
     var prof = HC.profile();
     if (!prof.nightMode) return false;
-    var sun = HA.state('sun.sun');
-    return (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+    var ov = App.nightOverride();
+    if (ov === 'sleep') return true;
+    return App.autoNight();
   };
 
   // Which idle overlay belongs on screen right now. Single source for BOTH
@@ -287,6 +356,32 @@
       if (wanted !== App.mode) App.setMode(wanted);
     }
     App.applyBrightness();
+  };
+
+  // ------------------------------------------------------------ design concept (theme)
+  // Profile and theme are ORTHOGONAL per the Living Room spec: a theme switch
+  // changes tokens only - never profile, rooms, night state or control
+  // target. Resolution: user pick (localStorage, per device) > ?design= (dev)
+  // > profile.design (default on reset) > studio. The inline <head> script
+  // applies the same order before first paint.
+  App.applyDesign = function (d) {
+    if (d === undefined) {
+      var q = new URLSearchParams(location.search).get('design');
+      var pick = null;
+      try { pick = localStorage.getItem('hq-design'); } catch (e) { }
+      var prof = window.HACONFIG && HACONFIG.profile();
+      d = (q && /^(aurora|gallery|studio)$/.test(q)) ? q
+        : (pick && /^(aurora|gallery|studio)$/.test(pick) ? pick
+          : ((prof && prof.design) || 'studio'));
+    }
+    if (!/^(aurora|gallery|studio)$/.test(d)) d = 'studio';
+    if (d !== document.documentElement.dataset.design) document.documentElement.dataset.design = d;
+    return d;
+  };
+  App.setDesign = function (d) {
+    if (!/^(aurora|gallery|studio)$/.test(d)) return App.applyDesign();
+    try { localStorage.setItem('hq-design', d); } catch (e) { }
+    return App.applyDesign(d);
   };
 
   // ------------------------------------------------------------ frame brightness
@@ -320,13 +415,35 @@
     try { window.Frame.brightness(pct / 100); } catch (e) { }
   };
 
-  // ------------------------------------------------------------ profile rail gating
-  App.applyProfileRail = function () {
+  // ------------------------------------------------------------ profile nav
+  // The bottom navigation is PROFILE-DRIVEN (Living Room spec section 5):
+  // household frames get Overview/Rooms/Calendar/Lights/Aircon/Security/More;
+  // bedroom frames get the bedside five. hideTabs (e.g. helen_ian hides
+  // chores) removes an item from BOTH nav and the More grid.
+  var NAV_META = {
+    overview: { icon: 'home', label: 'Overview' },
+    rooms: { icon: 'door', label: 'Rooms' },
+    calendar: { icon: 'calendar', label: 'Calendar' },
+    lights: { icon: 'bulb', label: 'Lights' },
+    aircon: { icon: 'thermo', label: 'Aircon' },
+    security: { icon: 'shield', label: 'Security' },
+    more: { icon: 'sliders', label: 'More' },
+    room: { icon: 'heart', label: 'My room' },
+    home: { icon: 'calendar', label: 'Today' },
+    photos: { icon: 'photo', label: 'Photos' },
+    music: { icon: 'music', label: 'Music' }
+  };
+  App.applyProfileNav = function () {
     var prof = window.HACONFIG && HACONFIG.profile();
+    var nav = (prof && prof.nav) || ['overview', 'rooms', 'calendar', 'lights', 'aircon', 'security', 'more'];
     var hide = (prof && prof.hideTabs) || [];
-    App.$$('.rail-item[data-go]').forEach(function (b) {
-      b.style.display = hide.indexOf(b.dataset.go) >= 0 ? 'none' : '';
-    });
+    var box = $('#bottomNav');
+    if (!box) return;
+    box.innerHTML = nav.filter(function (id) { return hide.indexOf(id) < 0 && NAV_META[id] && App.views[id]; }).map(function (id) {
+      var m = NAV_META[id];
+      return '<button class="nav-item" data-go="' + id + '" aria-label="' + m.label + '">' + App.icon(m.icon, 24) + '<span>' + m.label + '</span></button>';
+    }).join('');
+    App.$$('.nav-item', box).forEach(function (b) { b.classList.toggle('is-active', b.dataset.go === App.current); });
   };
 
   // ------------------------------------------------------------ modes: day / ambient / night
@@ -354,7 +471,17 @@
     var p = HACONFIG.profile && HACONFIG.profile();
     return (p && p.landing) || 'home';
   }
+  // Idle suspends while any modal layer is open or an unacknowledged critical
+  // alert is visible (Living Room spec section 9): a half-finished adjustment
+  // is never thrown away, and the timer does not accumulate behind the modal.
+  App.isIdleSuspended = function () {
+    return App.criticalAlertActive ||
+      $('#dialogLayer').classList.contains('is-open') ||
+      $('#sheetLayer').classList.contains('is-open') ||
+      $('#takeover').classList.contains('is-open');
+  };
   function onIdleTick() {
+    if (App.isIdleSuspended()) return; // freeze: no accumulation behind modals
     idleSec++;
     var blocked = $('#takeover').classList.contains('is-open');
     // nightdash (tap-to-peek on frames without nightMode) returns to the
@@ -364,7 +491,6 @@
     if (App.mode !== 'day' || blocked) return;
     if (idleSec === App.idle.home && App.current !== idleTarget() && App.current !== 'photos') { App.closeSheet(); App.go(idleTarget()); }
     if (idleSec >= App.idle.ambient) {
-      App.closeSheet();
       App.go(idleTarget());
       App.setMode(App.chooseIdleMode());
     }
@@ -384,7 +510,8 @@
     App.emit('second', n);
     if (n.getMinutes() !== lastMin) {
       lastMin = n.getMinutes();
-      $('#railClock').innerHTML = '<b>' + App.fmt.time(n, false) + '</b><span>' + App.fmt.ampm(n) + '</span>';
+      $('#headClock').textContent = App.fmt.time(n, false) + ' ' + App.fmt.ampm(n);
+      $('#headDate').textContent = App.fmt.day(n) + ', ' + App.fmt.month(n) + ' ' + n.getDate();
       App.emit('minute', n);
     }
     // Heartbeat every 30 s, UNCONDITIONAL of HA status: it proves the JS
@@ -398,35 +525,72 @@
     onIdleTick();
   }
 
+  // ------------------------------------------------------------ shell header
+  // Header is part of the shell (spec section 2): identity, clock/date,
+  // outdoor weather, connection, settings. Refreshed on data/status/minute.
+  function paintShellHead() {
+    var prof = (window.HACONFIG && HACONFIG.profile()) || { name: 'Home' };
+    $('#shName').textContent = prof.name || 'Home';
+    $('#shSub').textContent = prof.kind === 'bedroom' ? 'YOUR LITTLE CORNER OF HOME' : 'AROUND THE HOUSE';
+    var w = App.weatherNow();
+    $('#shWx').innerHTML = App.icon(w.cond, 24) + '<b class="num">' + w.temp + '\u00B0</b><span>' + App.esc(w.label) + '</span>';
+    var st = window.HA && HA.status;
+    $('#shConn').innerHTML = st === 'live' ? '<i class="pulse"></i>Live'
+      : st === 'demo' ? 'Demo data'
+      : st === 'connecting' ? 'Connecting'
+      : '<i class="pulse" style="background: var(--alert)"></i>Offline \u00B7 last data';
+  }
+  App.on('ready', paintShellHead);
+  App.on('data', paintShellHead);
+  App.on('ha-status', paintShellHead);
+  App.on('minute', paintShellHead);
+
   // ------------------------------------------------------------ boot
   App.start = function () {
     fit();
     window.addEventListener('resize', fit);
-    $('#rail').addEventListener('pointerdown', function (e) {
+    var nav = $('#bottomNav');
+    nav.addEventListener('pointerdown', function (e) {
       var b = e.target.closest('[data-go]');
       if (b && e.button === 0) App.go(b.dataset.go);
     });
-    $('#rail').addEventListener('click', function (e) {
+    nav.addEventListener('click', function (e) {
       var b = e.target.closest('[data-go]');
       if (b && e.detail === 0) App.go(b.dataset.go);
     });
     document.addEventListener('pointerdown', App.resetIdle, true);
     window.addEventListener('hashchange', function () { App.go(location.hash.slice(1)); });
-    // Landing view is profile-driven: bedroom frames open on their Room.
-    var landing = (HACONFIG.profile && HACONFIG.profile().landing) || 'home';
+    App.applyDesign();
+    // Landing view is profile-driven: household frames open on Overview,
+    // bedroom frames on their Room.
+    var landing = (HACONFIG.profile && HACONFIG.profile().landing) || 'overview';
     App.go(location.hash.slice(1) || landing);
     tick();
     setInterval(tick, 1000);
-    $('#railSettings').addEventListener('click', function () {
+    $('#headSet').innerHTML = App.icon('sliders', 26);
+    $('#headSet').addEventListener('click', function () {
+      var prof = (window.HACONFIG && HACONFIG.profile()) || {};
+      var kindLabel = prof.kind === 'bedroom' ? 'Bedroom' : 'Living Room';
+      var designs = [['aurora', 'Aurora'], ['gallery', 'Gallery'], ['studio', 'Studio']];
+      var cur = App.applyDesign();
+      var sleeping = App.nightOverride() === 'sleep';
       var d = App.brightnessLevel('day'), n = App.brightnessLevel('night');
       var close = App.sheet(
         '<div class="set-sheet">' +
-        '<div class="label">Settings \u00B7 Screen brightness</div>' +
-        '<div class="label">Day</div>' +
-        '<div class="set-row"><input type="range" min="1" max="100" value="' + d + '" id="setDay"><span class="num" id="setDayV">' + d + '%</span></div>' +
+        '<div class="label">Display settings \u00B7 ' + kindLabel + '</div>' +
+        '<div class="label">Design concept</div>' +
+        '<div class="seg set-designs">' + designs.map(function (x) { return '<button data-setdesign="' + x[0] + '" class="' + (cur === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="label">Night</div>' +
+        '<div class="set-row set-nightrow">' +
+        '<span class="set-policy">' + (sleeping ? 'Sleeping now (manual) - tap Auto to follow the sun again.' : 'Automatic \u00B7 follows ' + (prof.quietHours ? 'quiet hours' : 'sunrise and sunset') + '.') + '</span>' +
+        '<button class="btn ' + (sleeping ? '' : 'btn--solid') + '" data-nightauto>Auto</button>' +
+        '<button class="btn ' + (sleeping ? 'btn--solid' : '') + '" data-nightsleep>Sleep now</button>' +
+        '</div>' +
+        '<div class="label">Day brightness</div>' +
+        '<div class="set-row"><input type="range" min="1" max="100" value="' + d + '" id="setDay"><span class="num" id="setDayV">' + d + '%</span></div>' +
+        '<div class="label">Night brightness</div>' +
         '<div class="set-row"><input type="range" min="1" max="100" value="' + n + '" id="setNight"><span class="num" id="setNightV">' + n + '%</span></div>' +
-        '<small class="set-note">Per frame. Night applies from sunset, on the night screen and the red clock; day otherwise. The night screen also has its own + / \u2212 controls.</small>' +
+        '<small class="set-note">Per frame. Night applies while it is night (manual Sleep, quiet hours or sunset), on the night screen and the red clock; day otherwise.</small>' +
         '<div class="ac-sheet-actions"><button class="rz-act rz-stop" data-setclose>Close</button></div></div>',
         {
           onMount: function (sheet) {
@@ -440,11 +604,25 @@
             }
             hook('#setDay', 'day', '#setDayV');
             hook('#setNight', 'night', '#setNightV');
+            App.$$('[data-setdesign]', sheet).forEach(function (b) {
+              b.addEventListener('click', function () {
+                App.setDesign(b.dataset.setdesign);
+                App.$$('[data-setdesign]', sheet).forEach(function (x) { x.classList.toggle('is-on', x === b); });
+              });
+            });
+            sheet.querySelector('[data-nightauto]').addEventListener('click', function () {
+              App.nightOverride(null); sheet.querySelector('[data-nightauto]').classList.add('btn--solid');
+              sheet.querySelector('[data-nightsleep]').classList.remove('btn--solid');
+            });
+            sheet.querySelector('[data-nightsleep]').addEventListener('click', function () {
+              App.nightOverride('sleep'); sheet.querySelector('[data-nightsleep]').classList.add('btn--solid');
+              sheet.querySelector('[data-nightauto]').classList.remove('btn--solid');
+            });
             sheet.querySelector('[data-setclose]').addEventListener('click', close);
           }
         });
     });
-    App.applyProfileRail();
+    App.applyProfileNav();
     App.emit('ready');
     refreshStale(1500);
   };

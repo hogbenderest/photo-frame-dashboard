@@ -48,36 +48,5 @@
   --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
 
-/* Night theme: pure red (G=0, B=0) for maximum melatonin safety.
-   Red at ~620nm has essentially zero melatonin suppression.
-   --alert becomes a deliberate WHITE exception so alerts stay visible
-   against pure red (otherwise they vanish at 1.1:1 contrast).
-   --ink luminance is only 21% of white; the night brightness default
-   compensates (app.js BRIGHT_DEFAULT). The ramp accepts that --mute
-   is below AA for 16px text - this is a sleep-dim display, not a
-   document reader; non-critical labels accept the dimness.
-   The class is applied to BOTH html and #stage (app.js applyNightTheme):
-   body { color: var(--ink) } resolves at body, which sits ABOVE #stage, so
-   a stage-only class left every colour-inheriting element day-black at
-   night (the unreadable tile-names/temperature bug).
-   Hard-coded #fff surfaces have .night-theme overrides in base.css. */
-.night-theme {
-  --paper: #140000;
-  --paper-2: #1a0000;
-  --card: #1a0000;
-  --ink: #ff0000;
-  --ink-rgb: 255 0 0;
-  --ink-2: #e00000;
-  --mute: #8c0000;
-  --line: #3c0000;
-  --ok: #ff0000;
-  --ok-rgb: 255 0 0;
-  --amber: #ff0000;
-  --amber-rgb: 255 0 0;
-  --warm: #ff0000;
-  --warm-rgb: 255 0 0;
-  --night: #ff0000;
-  --alert: #ffffff;
-  --alert-rgb: 255 255 255;
-  --c-ink: #140000;
-}
+/* Night rules live in css/night.css (loaded last so night beats theme
+   selectors; single strict red-only contract per the Living Room spec). */

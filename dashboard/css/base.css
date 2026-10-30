@@ -38,6 +38,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .label--on { color: var(--c-ink); opacity: .8; }
 
 /* ---------------------------------------------------------------- stage (fixed 1280×800) */
+/* Shell grid per the Living Room spec: header (68) / content / bottom nav
+   (60), 12px row gaps, 20px top/bottom + 24px side stage padding. */
 .stage {
   position: absolute;
   left: 50%; top: 50%;
@@ -47,57 +49,14 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: var(--paper);
   overflow: hidden;
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-rows: 68px 1fr 60px;
+  grid-template-columns: 1fr;
+  row-gap: 12px;
+  padding: 20px 24px;
 }
 
-/* ---------------------------------------------------------------- night-theme hard-coded colour overrides */
-/* These surfaces hard-code white/black and need .night-theme warm counterparts.
-   --ink becomes warm amber (#ff9e42) in night mode, so "background: var(--ink);
-   color: #fff" already inverts (dark text on warm chip). Surfaces that hard-code
-   #fff as a background or text get warm amber overrides.
-   All colours maintain B/R < 0.30 for sleep safety (melatonin). */
-.night-theme .label--light { color: rgba(255, 0, 0, .72); }
-.night-theme .seg--glass button.is-on { background: #ff0000; color: #140000; }
-.night-theme .pill { background: rgba(255, 0, 0, .12); }
-.night-theme .pill--alert { background: #ff0000; color: #ffffff; }
-.night-theme .pill--soon { background: var(--ink); color: #140000; }
-.night-theme .banner-btn--solid { background: var(--ink); color: #140000; }
-.night-theme .banner--ink .banner-btn--solid { background: #ff0000; color: #140000; }
-.night-theme .toast { background: rgba(26, 0, 0, .95); color: #ff0000; }
-.night-theme .toast-undo { color: var(--ink-2); }
-.night-theme .toast-undo:active { background: rgba(255, 0, 0, .25); }
-.night-theme .banner--ink .banner-btn { background: rgba(255, 0, 0, .12); }
-.night-theme .sheet-scrim { background: rgba(20, 0, 0, .7); }
-.night-theme .banner { background: var(--card); }
+/* Night overrides live in css/night.css (single strict red-only contract). */
 
-/* Suppress nightdash filter on night-theme profiles: the red-clock tap would
-   invert an already-dark UI into a bright sepia mess. Return to day instead. */
-.stage.night-theme[data-mode="nightdash"] > .rail,
-.stage.night-theme[data-mode="nightdash"] > .views { filter: none; }
-
-
-.rail {
-  display: flex; flex-direction: column;
-  padding: 8px 0 12px;
-  border-right: 2px solid var(--ink);
-  background: var(--paper);
-  z-index: 5;
-}
-.rail-item {
-  height: 72px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  font-size: 12px; font-weight: 700; font-stretch: 70%; letter-spacing: .07em; text-transform: uppercase;
-  color: var(--ink-2);
-  position: relative;
-}
-.rail-item.is-active { background: var(--ink); color: var(--paper); }
-.rail-item:active { background: var(--paper-2); }
-.rail-item.is-active:active { background: var(--ink-2); }
-.rail-clock { margin-top: auto; padding: 10px 0; text-align: center; line-height: 1; position: relative; overflow: hidden; }
-/* Ten-tab rail: slightly tighter rows so the clock still fits 800px. */
-.rail--ten .rail-item { height: 50px; gap: 3px; } /* 13 tabs: 13x50=650 + clock fits 800 */
-.rail--ten .rail-item .i { width: 26px; height: 26px; }
-.rail--ten .rail-item span { font-size: 13px; letter-spacing: .04em; }
 .rail-clock.is-holding { background: var(--paper-2); }
 .rail-clock b { display: block; font-size: 24px; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
 .rail-clock span { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--mute); }
@@ -201,7 +160,7 @@ button.card:active, .h-hero:active, .h-photo:active { transform: scale(.985); }
 .ring-fg { fill: none; stroke: var(--c); stroke-width: 7; stroke-linecap: round; }
 
 /* ---------------------------------------------------------------- toasts */
-.toasts { position: absolute; left: 76px; right: 0; bottom: 24px; display: flex; justify-content: center; pointer-events: none; z-index: 60; }
+.toasts { position: absolute; left: 0; right: 0; bottom: 76px; display: flex; justify-content: center; pointer-events: none; z-index: 60; }
 .toast {
   pointer-events: auto;
   min-height: 72px; max-width: 760px; padding: 0 10px 0 24px;

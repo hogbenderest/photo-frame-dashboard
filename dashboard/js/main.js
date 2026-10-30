@@ -7,6 +7,9 @@ import './ha.js';         // live HA client; picks live vs demo at boot
 import './system.js';     // takeovers, banners, demo drawer
 import './slideshow.js';
 import './views/today.js';
+import './views/overview.js';
+import './views/rooms.js';
+import './views/more.js';
 import './views/calendar.js';
 import './views/chores.js';
 import './views/lists.js';

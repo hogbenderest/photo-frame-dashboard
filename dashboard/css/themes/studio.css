@@ -1,0 +1,25 @@
+/* Studio theme (default): graphic blocks, bold type, near-square corners.
+   The household header gets a modest yellow accent per the Living Room spec
+   (section 8) - never the bedside giant-clock panel. Pure token overrides;
+   component rules live in base/household CSS and inherit these. */
+:root[data-design="studio"] {
+  --paper: #f4f0e7;
+  --paper-2: #e7e3d9;
+  --card: #e7e3d9;
+  --ink: #252522;
+  --ink-rgb: 37 37 34;
+  --ink-2: #4a4a42;
+  --mute: #65655c;
+  --line: #c9c7bc;
+  --alert: #b13224;
+  --alert-rgb: 177 50 36;
+  --amber: #f6cc56;
+  --amber-rgb: 246 204 86;
+  --ok: #b5d7c5;
+  --ok-rgb: 181 215 197;
+  --warm: #f7b088;
+  --warm-rgb: 247 176 136;
+  --c-ink: #252522;
+  --r: 5px;
+  --r-s: 3px;
+}

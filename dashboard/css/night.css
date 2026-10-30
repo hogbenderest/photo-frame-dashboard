@@ -1,0 +1,92 @@
+/* ============================================================================
+   NIGHT CONTRACT - the single source for every night rule. Loaded LAST in
+   index.html so :root.night-theme (0,2,0) beats :root[data-design] (0,2,0) by
+   source order; theme files never fight night.
+   STRICT RED-ONLY per the Living Room spec section 9: every rendered surface
+   is pure black/red - NO white alert exception (user decision, 30 Oct).
+   Alerts earn attention through size, border and symbol, never colour
+   contrast that breaks the red contract.
+   The .night-theme class is applied to BOTH html and #stage (app.js
+   applyNightTheme): body { color: var(--ink) } resolves at body, which sits
+   ABOVE #stage, so html-level tokens are what colour-inheriting elements
+   read (the old stage-only-class tile bug). */
+
+:root.night-theme {
+  --paper: #140000;
+  --paper-2: #1a0000;
+  --card: #1a0000;
+  --ink: #ff0000;
+  --ink-rgb: 255 0 0;
+  --ink-2: #e00000;
+  --mute: #8c0000;
+  --line: #3c0000;
+  --ok: #ff0000;
+  --ok-rgb: 255 0 0;
+  --amber: #ff0000;
+  --amber-rgb: 255 0 0;
+  --warm: #ff0000;
+  --warm-rgb: 255 0 0;
+  --night: #ff0000;
+  --alert: #ff0000;
+  --alert-rgb: 255 0 0;
+  --c-ink: #140000;
+  color-scheme: dark;
+  background: #000;
+}
+html.night-theme, html.night-theme body { background: #000; }
+
+/* ---- hard-coded white/colour surfaces, red-only counterparts ---- */
+.night-theme .label--light { color: rgba(255, 0, 0, .72); }
+.night-theme .seg--glass button.is-on { background: #ff0000; color: #140000; }
+.night-theme .pill { background: rgba(255, 0, 0, .12); }
+.night-theme .pill--alert { background: #ff0000; color: #140000; }
+.night-theme .pill--soon { background: var(--ink); color: #140000; }
+.night-theme .toast { background: rgba(26, 0, 0, .95); color: #ff0000; }
+.night-theme .toast--error { background: #ff0000; color: #140000; }
+.night-theme .toast-undo { color: var(--ink-2); background: rgba(255, 0, 0, .14); }
+.night-theme .toast-undo:active { background: rgba(255, 0, 0, .28); }
+.night-theme .sheet-scrim { background: rgba(20, 0, 0, .7); }
+.night-theme .banner { background: var(--card); }
+.night-theme .banner--ink { color: #ff0000; }
+.night-theme .banner-btn--solid { background: var(--ink); color: #140000; }
+.night-theme .banner--ink .banner-btn { background: rgba(255, 0, 0, .12); }
+.night-theme .banner--ink .banner-btn--solid { background: #ff0000; color: #140000; }
+
+/* Takeovers (bedroom full-screen alerts): red-on-black, no white anywhere.
+   The alarm keeps a heavy red border + huge icon for salience at 3am. */
+.night-theme .takeover--door { background: #000; color: #ff0000; }
+.night-theme .takeover--alarm { background: #140000; color: #ff0000; border: 4px solid #ff0000; }
+.night-theme .tk-live { background: rgba(20, 0, 0, .6); color: #ff0000; }
+.night-theme .tk-btn { background: rgba(255, 0, 0, .14); color: #ff0000; }
+.night-theme .tk-btn--solid { background: #ff0000; color: #140000; }
+.night-theme .tk-btn--light { background: rgba(255, 0, 0, .18); }
+.night-theme .tk-btn--light.tk-btn--solid { background: #ff0000; color: #140000; }
+.night-theme .tk-btn.is-on { background: var(--ok); }
+.night-theme .tk-alarm-icon { background: rgba(255, 0, 0, .18); }
+
+/* Demo drawer + diagnostics: red-only too (spec: selectors included). */
+.night-theme .demo.is-open { background: rgba(0, 0, 0, .4); }
+.night-theme .demo-panel { background: #140000; color: #ff0000; }
+.night-theme .demo-x { background: rgba(255, 0, 0, .14); }
+.night-theme .demo-grid button { background: rgba(255, 0, 0, .14); color: #ff0000; }
+.night-theme .demo-grid button:active, .night-theme .demo-grid button.is-on { background: #ff0000; color: #140000; }
+.night-theme .demo-note { color: rgba(255, 0, 0, .6); }
+.night-theme .diag { background: rgba(20, 0, 0, .82); color: #ff0000; }
+.night-theme .diag b { color: #ff0000; }
+.night-theme .diag u { color: #8c0000; }
+
+/* Person colours are inline styles; red-only needs !important to win.
+   Identity at night is text + shape, never colour chips. */
+.night-theme .avatar { background: #ff0000 !important; color: #140000 !important; }
+.night-theme .avatar--away { background: transparent !important; color: #ff0000 !important; box-shadow: none !important; border: 2px solid #8c0000; }
+.night-theme .dots i { background: #ff0000 !important; box-shadow: 0 0 0 2px #140000; }
+.night-theme .chip { background: rgba(255, 0, 0, .12) !important; color: #ff0000 !important; }
+.night-theme .chip.is-on { background: #ff0000 !important; color: #140000 !important; }
+.night-theme .evs .chip, .night-theme .chip[style] { background: rgba(255, 0, 0, .12) !important; }
+
+/* Inputs stay red-only (range thumbs, checkboxes, focus rings). */
+.night-theme input { color: var(--ink); }
+.night-theme button:focus-visible, .night-theme input:focus-visible { outline-color: #ff0000; }
+
+/* ---- nightdash suppression (unchanged behaviour, rail-independent) ---- */
+.stage.night-theme[data-mode="nightdash"] > .views { filter: none; }

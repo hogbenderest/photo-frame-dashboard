@@ -56,6 +56,8 @@
   };
 
   App.alert = function (kind) {
+    var prof = window.HACONFIG && HACONFIG.profile();
+    if (prof && prof.kind === 'household') return householdCritical(kind);
     var now = App.now();
     var el = takeover(
       '<div class="tk-alarm">' +
@@ -71,6 +73,65 @@
       closeTakeover();
       App.toast('Leak acknowledged on the frame', { icon: 'check' });
     };
+  };
+
+  // ------------------------------------------------------------ household dialogs (spec'd)
+  // Living Room spec section 7: critical alert 760x440 (no auto-dismiss,
+  // acknowledgement dismisses presentation only - never claims the physical
+  // condition is resolved) and doorbell 880x560 (any display mode, no bright
+  // camera image at night). These overlay any page; the underlying shell goes
+  // inert via the App.dialog controller.
+  var leakName = function () {
+    var s = C.security.leaks || [];
+    for (var i = 0; i < s.length; i++) if (HA.on(s[i].id)) return s[i].name;
+    return 'a sensor';
+  };
+  function householdCritical(kind) {
+    var now = App.now();
+    var close = App.dialog(
+      '<button class="icon-btn dlg-x" data-close aria-label="Close">' + App.icon('x', 26) + '</button>' +
+      '<div class="dlg-critical-icon">' + App.icon('drop', 96) + '</div>' +
+      '<h2 id="dlgTitle" class="dlg-critical-title">Water leak</h2>' +
+      '<p class="dlg-critical-where">' + App.esc(leakName()) + ' \u00B7 ' + App.fmt.time(now) + '</p>' +
+      '<p class="dlg-critical-msg">Water was detected on the floor. HA automations are already alerting phones. Please check when it is safe to do so.</p>' +
+      '<div class="dlg-critical-actions"><button class="btn btn--solid" data-close>' + App.icon('check', 26) + '<span>Acknowledge</span></button></div>',
+      {
+        cls: 'dlg--critical',
+        onClose: function () { App.criticalAlertActive = false; }
+      });
+    App.criticalAlertActive = true; // freezes idle while unacknowledged (spec 9)
+    var ack = document.querySelector('.dlg--critical [data-close]');
+    if (ack) ack.addEventListener('click', function () {
+      App.toast('Leak acknowledged on the frame \u00B7 sensors still active', { icon: 'check' });
+      close();
+    });
+    return close;
+  }
+  App.showHouseholdDoorbell = function () {
+    var now = App.now();
+    var night = App.isNightThemeActive();
+    var still = (!night && HA.status === 'live' && C.cameras[0])
+      ? '<div class="dlg-door-cam" id="dlgCam"><span class="dlg-door-fresh">Snapshot \u00B7 front door</span></div>'
+      : '<div class="dlg-door-night">' + App.icon('door', 72) + '<span>Visitor detected</span><small>No camera image at night</small></div>';
+    var close = App.dialog(
+      '<button class="icon-btn dlg-x" data-close aria-label="Close">' + App.icon('x', 26) + '</button>' +
+      '<div class="dlg-door-head">' + App.icon('bell', 32) + '<h2 id="dlgTitle">Someone\u2019s at the door</h2></div>' +
+      '<p class="dlg-door-time">Front door \u00B7 ' + App.fmt.time(now) + '</p>' +
+      still +
+      '<div class="dlg-door-actions">' +
+      '<button class="btn" data-doorcams>' + App.icon('camera', 26) + '<span>View cameras</span></button>' +
+      '<button class="btn btn--solid" data-close><span>Dismiss</span></button>' +
+      '</div>',
+      { cls: 'dlg--door' });
+    var cam = document.querySelector('#dlgCam');
+    if (cam && HA.status === 'live' && C.cameras[0]) {
+      HA.cameraStill(C.cameras[0].id).then(function (blob) {
+        var u = URL.createObjectURL(blob);
+        if (cam.isConnected) cam.insertAdjacentHTML('afterbegin', '<img src="' + u + '" alt="Front door snapshot">');
+      }).catch(function () { });
+    }
+    var camsBtn = document.querySelector('.dlg--door [data-doorcams]');
+    if (camsBtn) camsBtn.addEventListener('click', function () { close(); App.go('cameras'); });
   };
 
   // ------------------------------------------------------------ banners (amber, actionable)
@@ -101,6 +162,10 @@
       '<button data-time="7:10">7:10 AM</button><button data-time="15:18">3:18 PM</button><button data-time="19:45">7:45 PM</button><button data-time="23:40">11:40 PM</button><button data-time="real">Real time</button></div></div>' +
       '<div class="demo-sec"><div class="label label--light">Modes</div><div class="demo-grid">' +
       '<button data-mode="ambient">Ambient</button><button data-mode="night">Night</button><button data-fastidle>' + (App.idle.home < 60 ? 'Idle: fast \u2713' : 'Idle: fast') + '</button></div></div>' +
+      '<div class="demo-sec"><div class="label label--light">Design concept</div><div class="demo-grid">' +
+      '<button data-design="aurora">Aurora</button><button data-design="gallery">Gallery</button><button data-design="studio">Studio</button></div></div>' +
+      '<div class="demo-sec"><div class="label label--light">Night override</div><div class="demo-grid">' +
+      '<button data-night="auto">Auto</button><button data-night="sleep">Sleep now</button></div></div>' +
       '<div class="demo-sec"><div class="label label--light">Alerts</div><div class="demo-grid">' +
       '<button data-alert="doorbell">Doorbell</button><button data-alert="leak">Water leak</button></div></div>' +
       '<p class="demo-note">Keyboard: <b>D</b> demo \u00B7 <b>A</b> ambient \u00B7 <b>N</b> night \u00B7 <b>1\u20130</b> views</p>' +
@@ -126,6 +191,11 @@
       return;
     }
     if (b.dataset.mode) { closeDemo(); App.setMode(b.dataset.mode); return; }
+    if (b.dataset.design) { App.setDesign(b.dataset.design); App.openDemo(); return; }
+    if (b.dataset.night) {
+      App.nightOverride(b.dataset.night === 'sleep' ? 'sleep' : null);
+      App.openDemo(); return;
+    }
     if (b.hasAttribute('data-fastidle')) {
       var fast = App.idle.home >= 60;
       App.idle.home = fast ? 8 : 60;
@@ -143,15 +213,24 @@
 
   App.on('ready', function () {
     $('#demo').addEventListener('click', demoClick);
-    App.hold($('#railClock'), 700, { done: App.openDemo });
+    App.hold($('#headClock'), 700, { done: App.openDemo });
     document.addEventListener('keydown', function (e) {
       if (e.target.tagName === 'INPUT') return;
       var k = e.key.toLowerCase();
+      if (k === 'escape') {
+        closeDemo(); App.closeSheet(); App.closeDialog();
+        return;
+      }
+      // Modal-open: the shell is inert under dialogs (spec section 5), so
+      // background shortcuts (view/mode keys) must not fire behind them.
+      if (App.isIdleSuspended && App.isIdleSuspended()) return;
       if (k === 'd') { $('#demo').classList.contains('is-open') ? closeDemo() : App.openDemo(); }
       if (k === 'a') App.setMode('ambient');
       if (k === 'n') App.setMode('night');
-      if (k === 'escape') { closeDemo(); App.closeSheet(); }
-      var views = ['home', 'calendar', 'chores', 'lists', 'photos', 'lights', 'security', 'cameras', 'watering', 'aircon', 'room', 'cellar'];
+      // Numbers follow the PROFILE nav (1-7 household, 1-5 bedroom), then extras.
+      var prof = window.HACONFIG && HACONFIG.profile();
+      var views = (prof && prof.nav) ? prof.nav.slice() : ['overview', 'rooms', 'calendar', 'lights', 'aircon', 'security', 'more'];
+      views = views.concat(['photos', 'music', 'cameras', 'watering', 'shopping', 'tasks', 'cellar']);
       if (k >= '1' && k <= '9') App.go(views[+k - 1]);
       if (k === '0') App.go(views[9]);
     });

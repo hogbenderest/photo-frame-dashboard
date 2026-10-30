@@ -296,18 +296,30 @@
     }
   }
 
-  // Full-screen takeovers for the two events that matter on a wall display.
+  // Full-screen takeovers and household dialogs for the two events that
+  // matter on a wall display. RISING-EDGE only (challenger P1): the old
+  // handler re-fired on every data flush while the sensor stayed on, and the
+  // day-mode gate silently swallowed night visitors on the household frame.
+  // Household frames route to the spec'd night-safe dialogs (any mode);
+  // bedroom frames keep the full-screen takeover, day-gated as before.
   function watchTakeovers() {
-    watch('binary_sensor.front_door_cam_visitor');
-    watch('binary_sensor.front_door_cam_person');
-    watch('binary_sensor.water_leak_detected');
-    function watch(id) {
-      if (HA.states[id] && HA.on(id) && App.doorbell) App.doorbell(id);
-    }
+    var seen = { visitor: false, leak: false };
     App.on('data', function () {
+      var prof = C.profile && C.profile();
+      var household = !!(prof && prof.kind === 'household');
       var visitor = HA.on('binary_sensor.front_door_cam_visitor') || HA.on('binary_sensor.front_door_cam_person');
-      if (visitor && App.doorbell && App.mode === 'day' && App.current !== 'cameras') App.doorbell('binary_sensor.front_door_cam_visitor');
-      if (HA.on('binary_sensor.water_leak_detected') && App.alert) App.alert('water');
+      if (visitor && !seen.visitor) {
+        seen.visitor = true;
+        if (household) { if (App.showHouseholdDoorbell) App.showHouseholdDoorbell(); }
+        else if (App.mode === 'day' && App.current !== 'cameras' && App.doorbell) App.doorbell('binary_sensor.front_door_cam_visitor');
+      }
+      if (!visitor) seen.visitor = false; // re-arm after the sensor clears
+      var leak = HA.on('binary_sensor.water_leak_detected');
+      if (leak && !seen.leak) {
+        seen.leak = true;
+        if (App.alert) App.alert('water');
+      }
+      if (!leak) seen.leak = false;
     });
   }
 
@@ -380,7 +392,8 @@
       HA.token = cfg.token;
       if (cfg.frame && typeof cfg.frame === 'string') {
         C.frameId = cfg.frame; // profile identity
-        App.applyProfileRail(); // hide profile-gated tabs as early as possible
+        App.applyProfileNav(); // build the profile-driven bottom nav as early as possible
+        App.applyDesign(); // re-resolve theme now that the profile default is known
       }
       // Landing correction: App.start may have navigated before ha.json
       // resolved (defaulting to 'living'). If this frame's profile says the

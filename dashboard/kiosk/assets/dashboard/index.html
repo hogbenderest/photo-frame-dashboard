@@ -1,39 +1,46 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-design="studio">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=1280, initial-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#120a06">
+  <meta name="theme-color" content="#f4f0e7">
   <title>Home HQ</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap">
-  <script type="module" crossorigin src="/assets/index-CX2p3ZdC.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-COebh7-5.css">
+  <script>
+    // Resolve the design concept before first paint to avoid a theme flash.
+    // Precedence: user pick (localStorage) > ?design= (dev) > profile default
+    // (applied by JS once ha.json lands) > studio.
+    (function () {
+      try {
+        var d = localStorage.getItem('hq-design');
+        var q = new URLSearchParams(location.search).get('design');
+        if (q && /^(aurora|gallery|studio)$/.test(q)) d = q;
+        if (d && /^(aurora|gallery|studio)$/.test(d)) document.documentElement.dataset.design = d;
+      } catch (e) { }
+    })();
+  </script>
+  <!-- night.css LAST: :root.night-theme must beat :root[data-design] by order -->
+  <script type="module" crossorigin src="/assets/index-_rmoaUD1.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-D5BRM2Gu.css">
 </head>
 <body>
   <div class="stage" id="stage" data-mode="day">
-    <nav class="rail rail--ten" id="rail" aria-label="Sections">
-      <button class="rail-item" data-go="home"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Today</span></button>
-      <button class="rail-item" data-go="calendar"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
-      <button class="rail-item" data-go="tasks"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7.5 12l3 3 6-6"/></svg><span>Chores</span></button>
-      <button class="rail-item" data-go="shopping"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11h10.8L21 8H6.5"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>Lists</span></button>
-      <button class="rail-item" data-go="photos"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>Photos</span></button>
-      <button class="rail-item" data-go="lights"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Lights</span></button>
-      <button class="rail-item" data-go="music"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button>
-      <button class="rail-item" data-go="security"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg><span>Security</span></button>
-      <button class="rail-item" data-go="cameras"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Cameras</span></button>
-      <button class="rail-item" data-go="watering"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6.5 7.2 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3 12 3z"/></svg><span>Watering</span></button>
-      <button class="rail-item" data-go="aircon"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z"/><path d="M17 8h4M17 12h4"/></svg><span>Aircon</span></button>
-      <button class="rail-item" data-go="room"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Room</span></button>
-      <button class="rail-item" data-go="cellar"><svg class="i" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l-.7 8.5a4.3 4.3 0 0 1-8.6 0z"/><path d="M7 3H4.5a3 3 0 0 0 3 3M17 3h2.5a3 3 0 0 1-3 3"/><path d="M12 16v3M8.5 21h7"/></svg><span>Cellar</span></button>
-      <button class="rail-clock" id="railClock" aria-label="Clock — press and hold for panel controls"></button>
-      <button class="rail-item rail-item--set" id="railSettings" aria-label="Settings"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button>
-    </nav>
+    <header class="shell-head" id="shellHead">
+      <div class="sh-id"><span class="sh-mono" id="shMono">h.</span><div><strong id="shName">Home</strong><span id="shSub">YOUR LITTLE CORNER OF HOME</span></div></div>
+      <div class="sh-clock"><b class="num" id="headClock">--:--</b><span id="headDate"></span></div>
+      <div class="sh-wx" id="shWx" aria-label="Weather"></div>
+      <div class="sh-conn" id="shConn"></div>
+      <button class="icon-btn sh-set" id="headSet" aria-label="Display settings"></button>
+    </header>
 
     <main class="views">
+      <section class="view" id="view-overview" data-view="overview"></section>
+      <section class="view" id="view-rooms" data-view="rooms"></section>
+      <section class="view" id="view-more" data-view="more"></section>
       <section class="view" id="view-home" data-view="home"></section>
       <section class="view" id="view-calendar" data-view="calendar"></section>
       <section class="view" id="view-tasks" data-view="tasks"></section>
@@ -50,18 +57,16 @@
       <div class="banners" id="banners"></div>
     </main>
 
+    <nav class="bottom-nav" id="bottomNav" aria-label="Dashboard pages"></nav>
+
     <div class="toasts" id="toasts" aria-live="polite"></div>
     <div class="sheet-layer" id="sheetLayer"></div>
+    <div class="dialog-layer" id="dialogLayer"></div>
     <div class="takeover" id="takeover" role="alertdialog"></div>
     <div class="ambient" id="ambient"></div>
     <div class="night" id="night"></div>
     <div class="demo" id="demo"></div>
   </div>
 
-  <script>
-    // Wall-display self-healing: if the app bundle failed to load (e.g. a stale page right after a
-    // deploy, or a network blip), reload until it starts.
-    setTimeout(function () { if (!window.App) location.reload(); }, 10000);
-  </script>
 </body>
 </html>
