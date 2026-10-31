@@ -90,3 +90,45 @@ html.night-theme, html.night-theme body { background: #000; }
 
 /* ---- nightdash suppression (unchanged behaviour, rail-independent) ---- */
 .stage.night-theme[data-mode="nightdash"] > .views { filter: none; }
+
+/* ---- bedroom composition night rules (concepts' night contract) ----
+   Photos, decorative artwork and hard-coded light surfaces are suppressed or
+   red-shifted; salience comes from type size, never colour. */
+.night-theme #view-bedroom img,
+.night-theme #view-bedroom .weather-art,
+.night-theme #view-bedroom .lamp-art,
+.night-theme #view-bedroom .album-art,
+.night-theme #view-bedroom .studio-sun,
+.night-theme #view-home .weather-art { display: none; }
+.night-theme #view-bedroom .tile,
+.night-theme #view-home .agenda,
+.night-theme #view-home .today-side .tile { background: #140000; border: 1px solid var(--line); }
+.night-theme #view-bedroom .photo-card:after,
+.night-theme #view-bedroom .gallery-hero:after { background: none; }
+.night-theme #view-bedroom .photo-card:before { content: 'Photos rest at night'; position: absolute; top: 32px; left: 24px; color: var(--mute); font-size: 16px; font-weight: 700; }
+.night-theme #view-bedroom .photo-caption,
+.night-theme #view-bedroom .gallery-location,
+.night-theme #view-bedroom .gallery-greeting { color: var(--ink); }
+.night-theme #view-bedroom .gallery-hero { background: #000; }
+.night-theme #view-bedroom .gallery-greeting .eyebrow { color: var(--mute); }
+.night-theme #view-bedroom .gallery-hero .hero-rule { background: var(--line); }
+.night-theme #view-bedroom .studio-clock { background: #140000; color: var(--ink); border: 1px solid var(--line); }
+.night-theme #view-bedroom .studio-clock h1 em,
+.night-theme #view-bedroom .studio-clock .giant-clock { color: var(--ink); }
+.night-theme #view-bedroom .studio-sleep { border-color: var(--line); color: var(--ink); }
+.night-theme #view-bedroom .studio-note { background: #140000; color: var(--ink); }
+.night-theme #view-bedroom .studio-bottom .mini-music { background: #140000; color: var(--ink); }
+.night-theme #view-bedroom .studio-bottom .mini-music small,
+.night-theme #view-bedroom .studio-bottom .mini-music em { color: var(--mute); opacity: 1; }
+.night-theme #view-home .task-card { background: #140000; color: var(--ink); }
+.night-theme #view-home .page-heading .badge { border-color: var(--line); }
+.night-theme #view-home .agenda-row { border-color: var(--line); }
+.night-theme #view-bedroom .switch,
+.night-theme #view-bedroom .switch.on { background: #400000; }
+.night-theme #view-bedroom .switch:before { background: var(--ink); }
+.night-theme #view-bedroom .avatar-pair b,
+.night-theme #view-bedroom .avatar-pair b + b { background: #140000; color: var(--ink); border-color: var(--line); }
+.night-theme #view-bedroom .badge.small,
+.night-theme #view-bedroom .play-circle { background: #1a0000; }
+.night-theme #view-bedroom .weather-bottom { border-color: var(--line); }
+

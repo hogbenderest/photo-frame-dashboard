@@ -477,6 +477,10 @@
     resume: function (el) { V.el = el; ensurePhotos(); paint(el); },
     hide: function () { }
   });
+  // Shared with the bedroom composition: the agenda loader and the
+  // day-stable photo pick.
+  App.calendarLoad = loadEvents;
+  App.framePhoto = photoForCard;
   // The photos manifest loads lazily (the boot-time call races ha.json).
   // Retry from the Overview; repaint when it lands.
   function ensurePhotos() {

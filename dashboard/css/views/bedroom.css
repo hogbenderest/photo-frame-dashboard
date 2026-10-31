@@ -1,0 +1,180 @@
+/* ============================================================================
+   Bedroom: the finalised bedside compositions (the alternative concepts,
+   ported as-is structurally, bound to real data). Scoped under
+   #view-bedroom so household views are untouched. Concept tokens map to
+   production tokens: surface->--card, raised->--paper-2, accent->--amber,
+   accent-ink->--c-ink, muted->--mute, radius->--r, display font->--serif.
+   Content box: 1184x560 inside the shell (stage 24 + view 24 padding). */
+
+#view-bedroom { overflow-y: auto; }
+#view-bedroom > div { height: 100%; min-height: 540px; display: grid; }
+
+/* ---------------------------------------------------------------- shared */
+#view-bedroom .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--mute); text-transform: uppercase; }
+#view-bedroom .tile {
+  background: var(--card); border: 0; border-radius: var(--r);
+  padding: 20px; text-align: left; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
+}
+#view-bedroom .tile:active { transform: scale(.985); }
+#view-bedroom .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: relative; z-index: 1; margin-bottom: auto; }
+#view-bedroom .tile-top > span:first-child { font-size: 12px; letter-spacing: .12em; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+#view-bedroom .tile-top .i { width: 18px; height: 18px; }
+#view-bedroom .badge { font-size: 12px; white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+#view-bedroom .badge.small { font-size: 11px; padding: 4px 10px; background: var(--paper-2); border: 0; }
+#view-bedroom .tile-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; position: relative; z-index: 1; }
+#view-bedroom .tile-bottom strong { font-size: 20px; font-weight: 700; display: block; letter-spacing: -.01em; }
+#view-bedroom .tile-bottom div > span { font-size: 14px; margin-top: 5px; display: block; opacity: .8; }
+#view-bedroom .round-arrow { border: 2px solid currentColor; opacity: .55; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+#view-bedroom .round-arrow .i { width: 16px; height: 16px; }
+
+/* weather + climate values */
+#view-bedroom .weather-art { position: absolute; right: 25px; top: 20px; width: 150px; height: 110px; }
+#view-bedroom .weather-art .sun-disc { position: absolute; right: 30px; top: 6px; width: 46px; height: 46px; border-radius: 50%; background: var(--warm); }
+#view-bedroom .weather-art .cloud { position: absolute; left: 8px; bottom: 0; width: 90px; height: 34px; border-radius: 40px; background: var(--paper-2); }
+#view-bedroom .weather-art .cloud:before { content: ''; position: absolute; left: 18px; top: -16px; width: 34px; height: 34px; border-radius: 50%; background: var(--paper-2); }
+#view-bedroom .weather-value { font-size: 64px; line-height: 1; letter-spacing: -.03em; position: relative; }
+#view-bedroom .weather-value > span { font-size: 44px; }
+#view-bedroom .weather-copy { margin-top: 6px; position: relative; }
+#view-bedroom .weather-copy strong { display: block; font-size: 20px; font-weight: 700; }
+#view-bedroom .weather-copy > span { display: block; margin-top: 4px; font-size: 14px; opacity: .75; }
+#view-bedroom .weather-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; position: relative; }
+#view-bedroom .weather-bottom .i { width: 17px; height: 17px; vertical-align: -3px; }
+#view-bedroom .temperature { font-size: 72px; line-height: 1; letter-spacing: -.03em; position: relative; }
+#view-bedroom .temperature > span { font-size: 50px; }
+
+/* switch + lamp art */
+#view-bedroom .switch { width: 40px; height: 24px; border-radius: 20px; background: var(--paper-2); position: relative; flex: none; }
+#view-bedroom .switch:before { content: ''; width: 16px; height: 16px; position: absolute; left: 4px; top: 4px; border-radius: 50%; background: var(--mute); }
+#view-bedroom .switch.on { background: var(--amber); }
+#view-bedroom .switch.on:before { left: 20px; background: var(--c-ink); }
+#view-bedroom .lamp-art { width: 110px; height: 100px; margin: 0 auto; position: relative; }
+#view-bedroom .lamp-art i { position: absolute; left: 18px; top: 0; border-bottom: 55px solid var(--warm); border-left: 15px solid transparent; border-right: 15px solid transparent; width: 60px; filter: drop-shadow(0 6px 16px rgba(255, 196, 92, .5)); }
+#view-bedroom .lamp-art b { position: absolute; left: 52px; top: 55px; width: 4px; height: 34px; background: var(--mute); }
+#view-bedroom .lamp-art b:after { content: ''; position: absolute; width: 46px; height: 4px; border-radius: 5px; background: inherit; bottom: 0; left: -21px; }
+
+/* event + music + photo tiles */
+#view-bedroom .event h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.05; margin: 0 0 8px; position: relative; z-index: 1; }
+#view-bedroom .event-time { font-size: 14px; }
+#view-bedroom .avatar-pair { display: flex; }
+#view-bedroom .avatar-pair b { border-radius: 50%; width: 30px; height: 30px; background: var(--paper-2); border: 2px solid var(--amber); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+#view-bedroom .avatar-pair b + b { margin-left: -7px; }
+#view-bedroom .mini-music { display: flex; gap: 14px; align-items: center; padding: 16px 20px; }
+#view-bedroom .mini-music small { font-size: 11px; letter-spacing: .12em; color: var(--mute); display: block; }
+#view-bedroom .mini-music strong { display: block; font-weight: 700; font-size: 22px; margin: 8px 0; }
+#view-bedroom .mini-music em { font-size: 14px; color: var(--mute); font-style: normal; display: block; }
+#view-bedroom .album-art { width: 64px; height: 88px; flex-shrink: 0; border-radius: 8px; background: radial-gradient(ellipse at 70% 20%, rgba(255, 196, 92, .55) 0, transparent 55%), linear-gradient(145deg, var(--ok), var(--night)); position: relative; }
+#view-bedroom .play-circle { width: 44px; height: 44px; border-radius: 50%; background: var(--paper-2); display: grid; place-items: center; flex-shrink: 0; margin-left: auto; }
+#view-bedroom .photo-card { padding: 0; }
+#view-bedroom .photo-card img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+#view-bedroom .photo-empty { position: absolute; top: 0; right: 0; left: 0; bottom: 0; display: grid; place-items: center; align-content: center; gap: 8px; color: var(--mute); }
+#view-bedroom .photo-card:after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(transparent, rgba(12, 25, 28, .85)); }
+#view-bedroom .photo-caption { position: absolute; bottom: 20px; left: 24px; right: 24px; z-index: 1; color: #fff; font-family: var(--serif); font-size: 24px; font-style: italic; text-align: left; }
+#view-bedroom .photo-caption small { display: flex; align-items: center; justify-content: space-between; font: 11px var(--sans); font-weight: 700; letter-spacing: .14em; margin-top: 8px; }
+#view-bedroom .photo-caption .i { width: 18px; height: 18px; }
+
+/* ---------------------------------------------------------------- aurora */
+.bed-aurora { grid-template-rows: auto 1fr; }
+#view-bedroom .greeting { display: flex; align-items: center; justify-content: space-between; margin: 0 0 18px; }
+#view-bedroom .greeting h1 { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin-top: 6px; }
+#view-bedroom .greeting h1 em { font-family: var(--serif); font-weight: 400; color: var(--amber); }
+#view-bedroom .small-clock { font-size: 36px; letter-spacing: -.02em; text-align: right; }
+#view-bedroom .small-clock span { font-size: 13px; color: var(--mute); letter-spacing: .08em; margin-left: 8px; }
+#view-bedroom .aurora-grid { display: grid; grid-template-columns: 1.05fr 1fr 1fr; grid-template-rows: 225px 1fr; gap: 16px; }
+#view-bedroom .aurora-grid .weather-art { right: 20px; top: 14px; }
+#view-bedroom .aurora-grid .event h2 { font-size: 26px; }
+
+/* ---------------------------------------------------------------- gallery */
+.bed-gallery { grid-template-columns: 1.25fr 1fr; gap: 24px; min-height: 540px; }
+#view-bedroom .gallery-hero { position: relative; border-radius: var(--r); overflow: hidden; color: #fff; min-height: 540px; background: var(--ink); }
+#view-bedroom .gallery-hero > img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+#view-bedroom .gallery-hero:after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, rgba(10, 25, 20, .1), rgba(9, 24, 19, .15) 25%, rgba(9, 24, 19, .82)); }
+#view-bedroom .gallery-location { position: absolute; top: 24px; left: 24px; font-size: 11px; font-weight: 700; letter-spacing: .16em; z-index: 1; display: flex; gap: 8px; align-items: center; }
+#view-bedroom .gallery-greeting { position: absolute; bottom: 24px; left: 32px; z-index: 1; text-align: left; }
+#view-bedroom .gallery-greeting h1 { font-family: var(--serif); font-size: 82px; letter-spacing: -.03em; margin-top: 8px; line-height: 1.1; }
+#view-bedroom .gallery-greeting h1 > span { font-size: 26px; letter-spacing: 0; margin-left: 8px; }
+#view-bedroom .gallery-greeting > p:not(.eyebrow) { font-size: 18px; }
+#view-bedroom .hero-rule { display: block; height: 1px; width: 55px; background: rgba(255, 255, 255, .5); margin: 14px 0; }
+#view-bedroom .gallery-greeting h2 { font-family: var(--serif); font-size: 30px; }
+#view-bedroom .gallery-sidebar { display: flex; flex-direction: column; gap: 12px; }
+#view-bedroom .gallery-title h2 { font-family: var(--serif); font-size: 30px; margin-top: 2px; }
+#view-bedroom .gallery-weather { display: flex; align-items: center; gap: 16px; min-height: 56px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; }
+#view-bedroom .gallery-weather > strong { font-size: 32px; }
+#view-bedroom .gallery-weather > span { font-size: 15px; flex: 1; }
+#view-bedroom .gallery-weather small { display: block; color: var(--mute); font-size: 13px; margin-top: 4px; }
+#view-bedroom .gallery-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#view-bedroom .gallery-controls .tile { height: 150px; padding: 14px; gap: 4px; }
+#view-bedroom .gallery-controls .temperature { font-size: 44px; }
+#view-bedroom .gallery-controls .temperature > span { font-size: 30px; }
+#view-bedroom .gallery-controls .tile-bottom strong { font-size: 16px; }
+#view-bedroom .gallery-controls .tile-bottom div > span { font-size: 12px; }
+#view-bedroom .gallery-controls .lamp-art { transform: scale(.5); height: 52px; }
+#view-bedroom .gallery-sidebar > .event { padding: 14px; min-height: 104px; justify-content: center; }
+#view-bedroom .gallery-sidebar > .event h2 { font-size: 24px; }
+#view-bedroom .gallery-sidebar .mini-music { padding: 12px 14px; }
+#view-bedroom .gallery-sidebar .mini-music strong { font-size: 19px; margin: 5px 0; }
+
+/* ---------------------------------------------------------------- studio */
+.bed-studio { grid-template-columns: 1fr 1.15fr; grid-template-rows: 392px 130px; gap: 16px; }
+#view-bedroom .studio-clock { background: var(--amber); color: var(--c-ink); border-radius: var(--r); padding: 24px; position: relative; overflow: hidden; text-align: left; }
+#view-bedroom .studio-kicker { display: flex; justify-content: space-between; letter-spacing: .1em; font-size: 13px; font-weight: 800; }
+#view-bedroom .studio-kicker span { font-size: 14px; border: 1px solid currentColor; padding: 5px 10px; }
+#view-bedroom .studio-clock h1 { font-size: 40px; letter-spacing: -.02em; line-height: 1.04; margin-top: 20px; font-weight: 800; position: relative; z-index: 1; }
+#view-bedroom .studio-clock h1 em { font-family: var(--serif); font-weight: 400; }
+#view-bedroom .giant-clock { font-size: 104px; font-weight: 800; letter-spacing: -.05em; line-height: 1.05; margin-top: 10px; position: relative; z-index: 1; }
+#view-bedroom .giant-clock span { font-size: 15px; letter-spacing: 0; margin-left: 8px; }
+#view-bedroom .studio-sun { position: absolute; right: -25px; bottom: 55px; opacity: .3; }
+#view-bedroom .studio-sun .i { width: 160px; height: 160px; }
+#view-bedroom .studio-sleep { position: absolute; bottom: 22px; left: 26px; right: 26px; display: flex; align-items: center; gap: 12px; border-top: 1px solid rgba(0, 0, 0, .3); padding-top: 14px; text-align: left; font-size: 15px; font-weight: 700; }
+#view-bedroom .studio-sleep .i:last-child { margin-left: auto; }
+#view-bedroom .studio-right { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; }
+#view-bedroom .studio-right .tile { padding: 16px; gap: 6px; }
+#view-bedroom .studio-right .weather-art { transform: scale(.6); transform-origin: top right; top: 10px; right: 8px; }
+#view-bedroom .studio-right .weather-value { font-size: 48px; }
+#view-bedroom .studio-right .weather-value > span { font-size: 34px; }
+#view-bedroom .studio-right .weather-copy strong { font-size: 16px; }
+#view-bedroom .studio-right .weather-copy > span { font-size: 12px; }
+#view-bedroom .studio-right .weather-bottom { font-size: 12px; padding-top: 8px; margin-top: 8px; }
+#view-bedroom .studio-right .weather-bottom span:last-child { display: none; }
+#view-bedroom .studio-right .temperature { font-size: 56px; }
+#view-bedroom .studio-right .temperature > span { font-size: 38px; }
+#view-bedroom .studio-right .tile-bottom strong { font-size: 17px; }
+#view-bedroom .studio-right .tile-bottom div > span { font-size: 13px; }
+#view-bedroom .studio-right .badge { display: none; }
+#view-bedroom .studio-right .lamp-art { transform: scale(.5); height: 56px; margin: 0; }
+#view-bedroom .studio-right .event h2 { font-size: 26px; font-weight: 700; font-family: var(--sans); }
+#view-bedroom .studio-right .round-arrow { width: 28px; height: 28px; }
+#view-bedroom .studio-bottom { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; }
+#view-bedroom .studio-bottom .mini-music { background: var(--ink); color: var(--paper); padding: 18px 24px; }
+#view-bedroom .studio-bottom .mini-music small, #view-bedroom .studio-bottom .mini-music em { color: var(--paper-2); opacity: .85; }
+#view-bedroom .studio-bottom .play-circle { background: var(--paper-2); }
+#view-bedroom .studio-note { background: var(--amber); border-radius: var(--r); display: flex; align-items: center; gap: 22px; padding: 20px 24px; text-align: left; color: var(--c-ink); }
+#view-bedroom .studio-note > span:nth-child(2) { font-size: 24px; line-height: 1.1; letter-spacing: -.01em; font-weight: 800; }
+#view-bedroom .studio-note > span:last-child { font-size: 15px; margin-left: auto; line-height: 1.4; text-align: right; font-weight: 700; }
+#view-bedroom .note-star { font-size: 56px; line-height: 1; }
+
+/* extra rooms (study): compact sections below the hero */
+#view-bedroom .bed-extra { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+#view-bedroom .bed-extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ---------------------------------------------------------------- bedroom Today */
+.bed-today { display: flex; flex-direction: column; height: 100%; gap: 18px; }
+#view-home .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 0; }
+#view-home .page-heading h1 { font-size: 34px; margin-top: 8px; }
+#view-home .page-heading .badge { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; }
+#view-home .today-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 22px; flex: 1; min-height: 0; }
+#view-home .agenda { padding: 24px; margin: 0; }
+#view-home .agenda .tile-top { margin-bottom: 0; }
+#view-home .agenda-row { display: flex; align-items: center; gap: 24px; width: 100%; text-align: left; padding: 24px 0; border-bottom: 1px solid var(--line); }
+#view-home .agenda-time { font-size: 20px; color: var(--amber); min-width: 90px; }
+#view-home .agenda-row > span:nth-child(2) { flex: 1; min-width: 0; }
+#view-home .agenda-row strong { font-size: 22px; font-weight: 700; display: block; }
+#view-home .agenda-row small { font-size: 14px; display: block; margin-top: 6px; color: var(--mute); }
+#view-home .agenda-row .i { width: 18px; height: 18px; }
+#view-home .agenda-row--link { color: var(--amber); font-weight: 800; font-size: 16px; padding: 18px 0 0; border-bottom: 0; }
+#view-home .today-side { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-height: 0; }
+#view-home .task-card { background: var(--amber); color: var(--c-ink); display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+#view-home .task-card > span { font-size: 13px; font-weight: 700; letter-spacing: .1em; }
+#view-home .task-card h2 { font-size: 26px; font-weight: 400; }
+#view-home .task-card > span:last-child { font-size: 15px; opacity: .85; }
+#view-home .task-card .i { width: 18px; height: 18px; vertical-align: -3px; }

@@ -396,12 +396,15 @@
         App.applyDesign(); // re-resolve theme now that the profile default is known
       }
       // Landing correction: App.start may have navigated before ha.json
-      // resolved (defaulting to 'living'). If this frame's profile says the
-      // landing view differs and the user hasn't navigated yet, honor it.
-      // The hash check accepts '#home' because that's the default landing,
-      // not a user navigation.
+      // resolved (defaulting to the LIVING profile's landing). If this
+      // frame's profile says the landing view differs and the user hasn't
+      // navigated yet, honor it. The hash check accepts '' and '#home' (the
+      // historic default) - and the current check accepts the two possible
+      // pre-resolution landings ('overview' living, legacy 'home').
       var prof = C.profile();
-      if (prof.landing !== 'home' && (location.hash === '' || location.hash === '#home') && (App.current === 'home' || App.current === null)) {
+      if (prof.landing !== 'overview' && prof.landing !== 'home' &&
+          (location.hash === '' || location.hash === '#home' || location.hash === '#overview') &&
+          (App.current === 'home' || App.current === 'overview' || App.current === null)) {
         App.go(prof.landing);
       }
       connect();

@@ -319,6 +319,9 @@
   App.register('home', {
     show: function (el) {
       V.el = el;
+      // Bedroom profiles get the finalised concept Today (agenda + weather +
+      // one household card); the household glance stays for every other kind.
+      if (C.profile().kind === 'bedroom') return bedroomToday(el);
       if (!el.firstChild) {
         el.innerHTML = '<div class="home">' +
           '<div class="h-clock" data-go="calendar"></div>' +
@@ -339,14 +342,81 @@
       loadEvents();
       paint();
     },
-    resume: function () { if (V.el && V.el.firstChild) { loadEvents(); paint(); } },
+    resume: function () {
+      if (C.profile().kind === 'bedroom' && V.el) return bedroomToday(V.el);
+      if (V.el && V.el.firstChild) { loadEvents(); paint(); }
+    },
     hide: function () {}
   });
+  // ------------------------------------------------------------ bedroom Today
+  // The finalised bedside "Today" from the concepts: agenda + weather + one
+  // household card. helen_ian deliberately hides chores, so the side card is
+  // unread mail (real data via the Google sync sensor).
+  function bedroomToday(el) {
+    App.calendarLoad().then(function (ev) {
+      if (App.current !== 'home') return;
+      var w = App.weatherNow();
+      var unread = HA.num(C.mail.sensor);
+      var msgs = HA.attr(C.mail.sensor, 'messages') || [];
+      var n = App.now();
+      el.innerHTML =
+        '<div class="bed-today">' +
+        '<section class="page-heading"><div><p class="eyebrow">A LITTLE ORDER, A LOT OF LIFE</p>' +
+        '<h1 class="serif">Your day, beautifully simple.</h1></div>' +
+        '<span class="badge">' + App.fmt.dayShort(n) + ' ' + n.getDate() + '</span></section>' +
+        '<div class="today-layout">' +
+        '<section class="tile agenda">' +
+        '<div class="tile-top"><span>ON THE CALENDAR</span>' + App.icon('calendar', 18) + '</div>' +
+        (ev && ev.length ? ev.slice(0, 3).map(function (e) {
+          return '<button class="agenda-row" data-ev="' + esc(e.title) + '">' +
+            '<span class="agenda-time num">' + (e.start ? App.fmt.hour(e.start) : '--') + '</span>' +
+            '<span><strong>' + esc(e.title) + '</strong><small>' + (e.loc ? esc(e.loc) : '') + '</small></span>' +
+            App.icon('right', 18) + '</button>';
+        }).join('') : '<div class="agenda-row"><span class="agenda-time">\u00B7</span><span><strong>A clear day.</strong><small>Nothing scheduled</small></span></div>') +
+        '<button class="agenda-row agenda-row--link" data-gocal>Full calendar ' + App.icon('right', 18) + '</button>' +
+        '</section>' +
+        '<div class="today-side">' +
+        '<section class="tile weather">' +
+        '<div class="weather-value num">' + w.temp + '<span>\u00B0</span></div>' +
+        '<div class="weather-copy"><strong>' + esc(w.summary) + '.</strong><span>North Perth \u00B7 ' + esc(w.label) + '</span></div>' +
+        '<div class="weather-bottom"><span>H ' + (w.hi !== null ? w.hi : '--') + '\u00B0 &nbsp; L ' + (w.lo !== null ? w.lo : '--') + '\u00B0</span>' +
+        '<span>' + App.hourly(6).map(function (h) { return h.t + '\u00B0'; }).join(' \u00B7 ') + '</span></div>' +
+        '</section>' +
+        '<button class="tile task-card" data-mailcard>' +
+        '<span>' + App.icon('heart', 18) + ' A LITTLE MAIL</span>' +
+        '<h2 class="serif">' + (unread ? 'Some post for you.' : 'All caught up.') + '</h2>' +
+        '<span>' + (unread ? unread + ' unread' + (msgs.length ? ' \u00B7 ' + msgs.slice(0, 2).map(function (m) { return esc(m.from || m.subject || ''); }).filter(Boolean).join(', ') : '') : 'The inbox is quiet') + '</span>' +
+        '</button>' +
+        '</div></div></div>';
+      App.$$('[data-ev]', el).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var e = (ev || []).filter(function (x) { return x.title === b.dataset.ev; })[0];
+          if (!e) return;
+          App.dialog(
+            '<button class="icon-btn dlg-x" data-close aria-label="Close">' + App.icon('x', 26) + '</button>' +
+            '<header class="dlg-head"><h2 id="dlgTitle">' + esc(e.title) + '</h2><p>' + (e.start ? App.fmt.day(e.start) + ', ' + App.fmt.hour(e.start) : '') + '</p></header>' +
+            '<div class="dlg-body atn-list">' + (e.loc ? '<div class="atn-row">' + App.icon('pin', 26) + '<span>' + esc(e.loc) + '</span></div>' : '') + '</div>' +
+            '<footer class="dlg-foot"><span class="dlg-footnote"></span><button class="btn btn--solid" data-close><span>Done</span></button></footer>',
+            { cls: 'dlg--attention' });
+        });
+      });
+      var cal = el.querySelector('[data-gocal]');
+      if (cal) cal.addEventListener('click', function () { App.go('calendar'); });
+      var mc = el.querySelector('[data-mailcard]');
+      if (mc) mc.addEventListener('click', mailSheet);
+    });
+  }
+  function esc(s) { return App.esc(String(s == null ? '' : s)); }
   App.on('minute', function (n) {
     if (!V.el || !V.el.firstChild) return;
+    if (C.profile().kind === 'bedroom') return; // bedroom Today repaints on its own cadence
     V.el.querySelector('.h-clock').innerHTML = clock();
     if (n.getMinutes() === 0) { V.el.querySelector('.h-weather').innerHTML = weather(); V.at = 0; loadEvents(); }
   });
-  App.on('data', function () { if (App.current === 'home' && V.el) { loadEvents(); paint(); } });
+  App.on('data', function () {
+    if (App.current !== 'home' || !V.el) return;
+    if (C.profile().kind === 'bedroom') { bedroomToday(V.el); return; }
+    loadEvents(); paint();
+  });
   App.on('ha-status', function () { if (App.current === 'home' && V.el) { loadEvents(); paint(); } });
 })();

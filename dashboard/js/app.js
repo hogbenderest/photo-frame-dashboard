@@ -381,7 +381,11 @@
   App.setDesign = function (d) {
     if (!/^(aurora|gallery|studio)$/.test(d)) return App.applyDesign();
     try { localStorage.setItem('hq-design', d); } catch (e) { }
-    return App.applyDesign(d);
+    var applied = App.applyDesign(d);
+    // The bedroom room page is STRUCTURAL per design (aurora/gallery/studio
+    // compositions differ, not just palettes), so a theme switch repaints it.
+    App.emit('design', applied);
+    return applied;
   };
 
   // ------------------------------------------------------------ frame brightness
@@ -428,7 +432,8 @@
     aircon: { icon: 'thermo', label: 'Aircon' },
     security: { icon: 'shield', label: 'Security' },
     more: { icon: 'sliders', label: 'More' },
-    room: { icon: 'heart', label: 'My room' },
+    bedroom: { icon: 'heart', label: 'My room' },
+    room: { icon: 'heart', label: 'Room' },
     home: { icon: 'calendar', label: 'Today' },
     photos: { icon: 'photo', label: 'Photos' },
     music: { icon: 'music', label: 'Music' }
@@ -490,7 +495,11 @@
     if (App.mode === 'nightdash' && idleSec >= 20) { App.setMode(App.chooseIdleMode()); return; }
     if (App.mode !== 'day' || blocked) return;
     if (idleSec === App.idle.home && App.current !== idleTarget() && App.current !== 'photos') { App.closeSheet(); App.go(idleTarget()); }
-    if (idleSec >= App.idle.ambient) {
+    // Night-time idle returns to the sleep clock after 30 s (spec section 9:
+    // "after a deliberate night wake, return to the night clock after 30
+    // seconds idle"). Daytime keeps the normal 120 s ambient timer.
+    var amb = App.isNightThemeActive() ? 30 : App.idle.ambient;
+    if (idleSec >= amb) {
       App.go(idleTarget());
       App.setMode(App.chooseIdleMode());
     }
