@@ -77,15 +77,19 @@
   }
   function tempTile(key) {
     var d = climateData(key);
-    return '<button class="tile climate" data-dialog="climate">' +
-      '<div class="tile-top"><span>' + App.icon('thermo', 18) + ' ROOM CLIMATE</span>' + badge(d.badge) + '</div>' +
+    // Multi-room profiles name each tile by its room; single rooms keep the
+    // concept's "ROOM CLIMATE".
+    var multi = (C.profile().rooms || []).length > 1;
+    var head = multi ? (C.rooms[key].name + ' CLIMATE').toUpperCase() : 'ROOM CLIMATE';
+    return '<button class="tile climate" data-key="' + key + '" data-dialog="climate">' +
+      '<div class="tile-top"><span>' + App.icon('thermo', 18) + ' ' + head + '</span>' + badge(d.badge) + '</div>' +
       '<div class="temperature num">' + (d.temp !== null ? d.temp : '--') + '<span>\u00B0</span></div>' +
       '<div class="tile-bottom"><div><strong>' + (d.ok ? 'Just right.' : 'Check the unit') + '</strong><span>' + esc(d.line) + '</span></div>' + arrow() + '</div>' +
       '</button>';
   }
   function lightTile(key) {
     var d = lightsData(key);
-    return '<button class="tile lighting" data-dialog="lights">' +
+    return '<button class="tile lighting" data-key="' + key + '" data-dialog="lights">' +
       '<div class="tile-top"><span>' + App.icon('bulb', 18) + ' ' + (C.rooms[key].name || 'BEDSIDE').toUpperCase() + ' LIGHTS</span><span class="switch' + (d.anyOn ? ' on' : '') + '" aria-hidden="true"></span></div>' +
       '<div class="lamp-art" aria-hidden="true"><i></i><b></b></div>' +
       '<div class="tile-bottom"><div><strong>' + (d.anyOn ? 'A softer start.' : 'Lights are off.') + '</strong><span>' + esc(d.line) + '</span></div>' + arrow() + '</div>' +
@@ -151,17 +155,35 @@
   function studioHTML(key, ev) {
     var time = ev && ev.start ? App.fmt.hour(ev.start).replace(/ (AM|PM)/, '<br>$1') : 'Take it<br>easy';
     return '<div class="bed-studio">' +
-      '<section class="studio-clock"><div class="studio-kicker">' + dateKicker() + ' <span>' + esc(initials()) + '</span></div>' +
-      '<h1>Make yourself<br><em class="serif">at home.</em></h1>' +
-      '<div class="giant-clock num">' + clockHTML() + '</div>' +
-      '<div class="studio-sun" aria-hidden="true">' + App.icon('sun', 160) + '</div>' +
-      '<button class="studio-sleep" data-dialog="sleep">' + App.icon('moon', 18) + ' <span>Wind down</span> ' + App.icon('right', 18) + '</button>' +
-      '</section>' +
+      clockPanel(ev) +
       '<div class="studio-right">' + weatherTile() + tempTile(key) + lightTile(key) + eventTile(ev) + '</div>' +
       '<div class="studio-bottom">' + musicTile() +
       '<button class="studio-note" data-dialog="event"><span class="note-star" aria-hidden="true">\u2733</span>' +
       '<span>Less rush.<br><strong>More coffee.</strong></span>' +
       '<span class="num">' + time + '</span></button>' +
+      '</div></div>';
+  }
+  function clockPanel(ev) {
+    return '<section class="studio-clock"><div class="studio-kicker">' + dateKicker() + ' <span>' + esc(initials()) + '</span></div>' +
+      '<h1>Make yourself<br><em class="serif">at home.</em></h1>' +
+      '<div class="giant-clock num">' + clockHTML() + '</div>' +
+      '<div class="studio-sun" aria-hidden="true">' + App.icon('sun', 160) + '</div>' +
+      '<button class="studio-sleep" data-dialog="sleep">' + App.icon('moon', 18) + ' <span>Wind down</span> ' + App.icon('right', 18) + '</button>' +
+      '</section>';
+  }
+  // Multi-room bedroom profiles (the study frame: study + upstairs landing):
+  // one integrated compact composition - every room's controls visible at
+  // once, no scrolling. The concepts do not govern this case; the studio
+  // structure is used for all three designs here (the clock panel and note
+  // are token-themed, so each design still reads correctly).
+  function studioMultiHTML(ids, ev) {
+    return '<div class="bed-studio bed-multi">' +
+      clockPanel(ev) +
+      '<div class="studio-right">' + weatherTile() + tempTile(ids[0]) + lightTile(ids[0]) + tempTile(ids[1]) + '</div>' +
+      '<div class="studio-bottom studio-bottom--multi">' + lightTile(ids[1]) + musicTile() +
+      '<button class="studio-note studio-note--multi" data-dialog="event"><span class="note-star" aria-hidden="true">\u2733</span>' +
+      '<span><strong>' + (ev ? esc(ev.title) : 'A clear day ahead.') + '</strong><br>' + (ev && ev.start ? App.fmt.hour(ev.start) : 'nothing scheduled') + '</span>' +
+      '</button>' +
       '</div></div>';
   }
 
@@ -196,21 +218,21 @@
     var d = design();
     nextEvent().then(function (ev) {
       if (App.current !== 'bedroom') return;
-      var html = d === 'aurora' ? auroraHTML(id0, ev) : d === 'gallery' ? galleryHTML(id0, ev) : studioHTML(id0, ev);
-      if (ids.length > 1) html += ids.slice(1).map(function (id) { return extraSection(id); }).join('');
+      // Multi-room profiles get the integrated compact composition; single
+      // rooms get the theme's structural concept layout.
+      var html = ids.length > 1 ? studioMultiHTML(ids, ev)
+        : d === 'aurora' ? auroraHTML(id0, ev) : d === 'gallery' ? galleryHTML(id0, ev) : studioHTML(id0, ev);
       el.innerHTML = html;
       bind(el, id0, ev);
     });
-  }
-  function extraSection(id) {
-    return '<section class="bed-extra"><div class="label">' + esc(C.rooms[id].name) + '</div>' +
-      '<div class="bed-extra-grid">' + tempTile(id) + lightTile(id) + '</div></section>';
   }
   function bind(el, key, ev) {
     App.$$('[data-dialog]', el).forEach(function (b) {
       b.addEventListener('click', function () {
         var act = b.dataset.dialog;
-        if (act === 'climate' || act === 'lights') App.roomDialog(key);
+        // Per-tile room context: each climate/lights tile opens its own
+        // room's popup (data-key), not just the hero room's.
+        if (act === 'climate' || act === 'lights') App.roomDialog(b.dataset.key || key);
         else if (act === 'event') eventDialog(ev);
         else if (act === 'music') App.go('music');
         else if (act === 'photos') App.go('photos');

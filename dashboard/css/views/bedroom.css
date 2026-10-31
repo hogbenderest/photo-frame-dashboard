@@ -153,9 +153,34 @@
 #view-bedroom .studio-note > span:last-child { font-size: 15px; margin-left: auto; line-height: 1.4; text-align: right; font-weight: 700; }
 #view-bedroom .note-star { font-size: 56px; line-height: 1; }
 
-/* extra rooms (study): compact sections below the hero */
-#view-bedroom .bed-extra { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
-#view-bedroom .bed-extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* multi-room bedroom profiles (study): compact integrated composition -
+   every room's controls visible at once, no scrolling */
+#view-bedroom .bed-multi .bed-studio { grid-template-rows: 360px 120px; }
+#view-bedroom .bed-multi .studio-clock h1 { font-size: 32px; margin-top: 14px; }
+#view-bedroom .bed-multi .giant-clock { font-size: 80px; }
+#view-bedroom .bed-multi .studio-sun .i { width: 120px; height: 120px; }
+#view-bedroom .bed-multi .studio-right { grid-template-rows: 1fr 1fr; }
+#view-bedroom .bed-multi .studio-right .weather-value { font-size: 40px; }
+#view-bedroom .bed-multi .studio-right .weather-value > span { font-size: 28px; }
+#view-bedroom .bed-multi .studio-right .weather-copy strong { font-size: 14px; }
+#view-bedroom .bed-multi .studio-right .weather-copy > span { font-size: 11px; }
+#view-bedroom .bed-multi .studio-right .temperature { font-size: 44px; }
+#view-bedroom .bed-multi .studio-right .temperature > span { font-size: 30px; }
+#view-bedroom .bed-multi .studio-right .tile-bottom strong { font-size: 14px; }
+#view-bedroom .bed-multi .studio-right .tile-bottom div > span { font-size: 11px; }
+#view-bedroom .bed-multi .studio-right .lamp-art { display: none; }
+#view-bedroom .bed-multi .studio-bottom--multi { grid-template-columns: 1.1fr 1fr 1.1fr; }
+#view-bedroom .bed-multi .studio-bottom .lighting { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; gap: 12px; }
+#view-bedroom .bed-multi .studio-bottom .lighting .tile-top { margin-bottom: 0; flex-direction: column; align-items: flex-start; gap: 2px; }
+#view-bedroom .bed-multi .studio-bottom .lighting .tile-top > span:first-child { font-size: 11px; }
+#view-bedroom .bed-multi .studio-bottom .lighting .tile-bottom { margin-left: auto; }
+#view-bedroom .bed-multi .studio-bottom .lighting .tile-bottom strong { font-size: 15px; }
+#view-bedroom .bed-multi .studio-bottom .lighting .tile-bottom div > span { font-size: 12px; }
+#view-bedroom .bed-multi .studio-bottom .mini-music { padding: 14px 18px; }
+#view-bedroom .bed-multi .studio-bottom .mini-music strong { font-size: 18px; margin: 4px 0; }
+#view-bedroom .bed-multi .studio-note--multi { gap: 16px; padding: 14px 20px; }
+#view-bedroom .bed-multi .studio-note--multi .note-star { font-size: 40px; }
+#view-bedroom .bed-multi .studio-note--multi > span:nth-child(2) { font-size: 18px; }
 
 /* ---------------------------------------------------------------- bedroom Today */
 .bed-today { display: flex; flex-direction: column; height: 100%; gap: 18px; }
