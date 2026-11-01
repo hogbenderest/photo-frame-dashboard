@@ -14,6 +14,15 @@
 #   channel must not reboot an otherwise-healthy screen. It bounces adbd via
 #   setprop ctl.restart (init guarantees the restart; no stop-then-start
 #   window) and exits; the next pass's silence is the recovery evidence.
+# Isolated 5th check (2026-11-01): a SECOND wedge mode keeps the LISTEN
+#   socket up while the ADB protocol loop is dead - TCP connects, the
+#   handshake hangs forever (two frames stranded this way 2026-10-31;
+#   recovery required a power cycle). No passive probe can distinguish
+#   this from healthy: a healthy adbd answers nothing until a valid client
+#   CNXN, so LISTEN-up-protocol-dead is invisible to this shell. This
+#   check therefore does a SCHEDULED daily ctl.restart adbd, bounding every
+#   adbd failure mode to <= 24h. adbd owns no dashboard state, so the bounce
+#   is invisible on screen. Still never feeds the reboot ladder.
 # Layer 2 (MainActivity webWatchdog) owns JS-level health: reload the WebView
 # on a stale in-app beat, then escalate its own process restart. Root cron
 # CANNOT read app data on this vendor build (kernel hook - verified), so this
@@ -42,6 +51,20 @@ if [ -f $WD/deploy ]; then log "deploy sentinel present - skipping check"; exit 
 if ! grep -q ':15B3 [0-9A-F:]* 0A ' /proc/net/tcp 2>/dev/null \
    && ! grep -q ':15B3 [0-9A-F:]* 0A ' /proc/net/tcp6 2>/dev/null; then
   log "action: ctl.restart adbd (listener wedged - maintenance channel only; dashboard unaffected)"
+  setprop ctl.restart adbd
+  exit 0
+fi
+
+# --- ISOLATED check: scheduled daily adbd bounce (never feeds the reboot
+#     ladder; see the header note for why detection is impossible here). ---
+BB=$WD/adbd-bounce
+LAST_B=0
+[ -f "$BB" ] && LAST_B=$(cat "$BB" 2>/dev/null)
+case "$LAST_B" in ''|*[!0-9]*) LAST_B=0 ;; esac
+NOW_B=$(date +%s)
+if [ "$LAST_B" -eq 0 ] || [ $((NOW_B - LAST_B)) -ge 86400 ]; then
+  echo "$NOW_B" > "$BB"
+  log "action: ctl.restart adbd (scheduled daily bounce - maintenance channel only; dashboard unaffected)"
   setprop ctl.restart adbd
   exit 0
 fi

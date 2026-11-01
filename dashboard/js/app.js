@@ -14,6 +14,7 @@
 
   // ------------------------------------------------------------ time
   var offset = 0;
+  var WAKE_HOUR = 7; // fixed local wake time, all year, all frames - never sunrise
   App.now = function () { return new Date(Date.now() + offset); };
   App.setTime = function (h, m) {
     if (h == null) offset = 0;
@@ -25,7 +26,7 @@
   App.dayStart = function (d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
   App.addDays = function (d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; };
   App.sameDay = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
-  App.isNight = function () { var h = App.now().getHours(); return h >= 22 || h < 6; };
+  App.isNight = function () { var h = App.now().getHours(); return h >= 22 || h < WAKE_HOUR; };
 
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -173,7 +174,7 @@
   }
   App.on('data', markStale);
   App.on('data', function () { App.applyNightTheme(); });
-  App.on('minute', function () { App.applyNightTheme(); }); // hour-fallback + sunset/sunrise when the sun entity is quiet
+  App.on('minute', function () { App.applyNightTheme(); }); // hour-fallback + sunset-to-7am schedule when the sun entity is quiet
   App.on('mode', function () { App.applyBrightness(); });
   App.on('time', markStale);
   App.rerender = function () {
@@ -299,11 +300,14 @@
   // ONE predicate for "it is night", consulted by the theme classes, the
   // idle-overlay choice (chooseIdleMode), the dimmer (nightDim) and the
   // night clock - no drift. Resolution order per the Living Room spec:
-  //   1. manual Sleep (persisted per frame; a sun-state change must never
+  //   1. manual Sleep (persisted per frame; a schedule change must never
   //      override it - "Night mode won't turn off" class bugs die here)
-  //   2. profile quiet-hours schedule, when configured
-  //   3. sun.sun below_horizon, with the hour fallback when the entity is
-  //      missing (boot race, HA offline)
+  //   2. profile quiet-hours schedule, when configured (none do today; if
+  //      one ever defines quietHours it wins over the fixed wake below)
+  //   3. automatic schedule: night starts at sunset (sun.sun below_horizon)
+  //      and ends at a fixed 07:00 local, all year - summer sunrise ~05:00
+  //      must never end it early. Hour fallback when the entity is missing
+  //      (boot race, HA offline)
   App.nightOverride = function (v) {
     try {
       if (v === undefined) return localStorage.getItem('hq-night-override') || null;
@@ -320,8 +324,15 @@
       var h = App.now().getHours();
       return qh.start <= qh.end ? (h >= qh.start && h < qh.end) : (h >= qh.start || h < qh.end);
     }
+    var h = App.now().getHours();
     var sun = HA.state('sun.sun');
-    return (sun === 'below_horizon') || (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
+    // Fixed wake at WAKE_HOUR, all year: h < WAKE_HOUR holds night through
+    // summer pre-dawn above-horizon mornings (Perth sunrise ~05:00 must not
+    // end it early). The h >= 12 guard separates evening below_horizon
+    // (night) from winter MORNING below_horizon after 07:00 (day) - Perth
+    // sunset is never before ~17:15, so noon is a safe split.
+    return h < WAKE_HOUR || (sun === 'below_horizon' && h >= 12) ||
+      (sun === null || sun === 'unavailable' || sun === 'unknown' ? App.isNight() : false);
   };
   App.isNightThemeActive = function () {
     var HC = window.HACONFIG;
@@ -336,7 +347,8 @@
   // Which idle overlay belongs on screen right now. Single source for BOTH
   // the idle-entry decision (onIdleTick) and re-evaluation while already
   // idle (applyNightTheme): a frame that idled into the night clock at
-  // sunset must flip to the ambient overlay at sunrise - the decision was
+  // sunset must flip to the ambient overlay at the fixed 07:00 wake - the
+  // decision was
   // previously made once at idle-entry and never revisited, so the red
   // clock stuck on all morning ("night mode won't turn off").
   App.chooseIdleMode = function () {
@@ -591,7 +603,7 @@
         '<div class="seg set-designs">' + designs.map(function (x) { return '<button data-setdesign="' + x[0] + '" class="' + (cur === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="label">Night</div>' +
         '<div class="set-row set-nightrow">' +
-        '<span class="set-policy">' + (sleeping ? 'Sleeping now (manual) - tap Auto to follow the sun again.' : 'Automatic \u00B7 follows ' + (prof.quietHours ? 'quiet hours' : 'sunrise and sunset') + '.') + '</span>' +
+        '<span class="set-policy">' + (sleeping ? 'Sleeping now (manual) - tap Auto to return to the schedule.' : 'Automatic \u00B7 ' + (prof.quietHours ? 'quiet hours' : 'sunset to 7:00 AM') + '. Fixed wake, all year.') + '</span>' +
         '<button class="btn ' + (sleeping ? '' : 'btn--solid') + '" data-nightauto>Auto</button>' +
         '<button class="btn ' + (sleeping ? 'btn--solid' : '') + '" data-nightsleep>Sleep now</button>' +
         '</div>' +
@@ -599,7 +611,7 @@
         '<div class="set-row"><input type="range" min="1" max="100" value="' + d + '" id="setDay"><span class="num" id="setDayV">' + d + '%</span></div>' +
         '<div class="label">Night brightness</div>' +
         '<div class="set-row"><input type="range" min="1" max="100" value="' + n + '" id="setNight"><span class="num" id="setNightV">' + n + '%</span></div>' +
-        '<small class="set-note">Per frame. Night applies while it is night (manual Sleep, quiet hours or sunset), on the night screen and the red clock; day otherwise.</small>' +
+        '<small class="set-note">Per frame. Night applies while it is night (manual Sleep, quiet hours or sunset to 7:00 AM), on the night screen and the red clock; day otherwise.</small>' +
         '<div class="ac-sheet-actions"><button class="rz-act rz-stop" data-setclose>Close</button></div></div>',
         {
           onMount: function (sheet) {
