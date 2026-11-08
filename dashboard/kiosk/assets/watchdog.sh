@@ -28,6 +28,17 @@
 # CANNOT read app data on this vendor build (kernel hook - verified), so this
 # layer probes the AssetServer over loopback HTTP instead: that uniquely
 # catches a dead server thread, which a WebView reload cannot fix.
+# 2026-11-08: Layer 2 also watches a separate HA-alive stamp (the JS layer
+# proves external HA reachability); fresh beat + stale HA stamp = the helen_ian
+# WebView hang (loopback fine, external dead, root shell fine). Recovery for
+# that mode is Layer 2's reload/restart, NOT this script.
+# Log-only HA probe: reachability of HA from root (http://HA_LOCAL/manifest.json
+# - the unauthenticated 200 path; /api/ would 401, which busybox wget 1.20
+# treats as a fatal error). Root CAN reach HA during a WebView-only hang, so
+# this probe can neither detect that mode nor fix it, and per the adbd-check
+# precedent (a maintenance signal must never reboot an otherwise-healthy
+# screen) it never feeds $problem or the ladder - diagnosis value only: it
+# separates device-wide HA unreachability from WebView-only in the log.
 # Everything is logged; log caps at 100KB with one .1 backup.
 WD=/data/local/tmp/hq-watchdog
 LOG=$WD/watchdog.log
@@ -35,6 +46,7 @@ ST=$WD/state
 PKG=com.wesbos.homehq
 ACT=com.wesbos.homehq/.MainActivity
 GW=192.168.86.1
+HA_LOCAL=192.168.86.109:8123
 
 log() { echo "$(date '+%m-%d %H:%M:%S') $*" >> $LOG; }
 
@@ -79,8 +91,12 @@ srv_ok=0
 busybox-smp wget -q -T 5 -O /dev/null http://127.0.0.1:8123/index.html 2>/dev/null && srv_ok=1
 gw_ok=1
 ping -c 3 -W 2 $GW >/dev/null 2>&1 || gw_ok=0
+# Log-only HA probe (see header): never appended to $problem.
+ha_ok=0
+busybox-smp wget -q -T 5 -O /dev/null "http://$HA_LOCAL/manifest.json" 2>/dev/null && ha_ok=1
+[ "$ha_ok" = "0" ] && log "note: ha-unreachable from root (probe to $HA_LOCAL/manifest.json failed; not escalated)"
 
-log "check: app=${alive:+alive} srv=$srv_ok gw=$gw_ok fail=$fail"
+log "check: app=${alive:+alive} srv=$srv_ok gw=$gw_ok ha=$ha_ok fail=$fail"
 
 problem=""
 [ -z "$alive" ] && problem="app-dead"

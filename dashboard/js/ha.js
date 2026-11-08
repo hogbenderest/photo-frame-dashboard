@@ -31,6 +31,21 @@
     var n = norm(id, full);
     if (n) HA.states[id] = n; else delete HA.states[id];
   }
+  // HA-alive signal for the kiosk watchdog (MainActivity webWatchdog Layer 1b):
+  // every successful HA round-trip stamps Frame.haAlive(), proving the WebView
+  // can still reach HA over the network - heartbeat() only proves the JS loop
+  // runs, and the 2026-11-08 helen_ian hang kept the beat fresh while every
+  // external fetch failed. Primary sources are the 5-min sun poll and the
+  // 15-min sweep below (data events alone go quiet overnight when no
+  // subscribed entity changes). Throttled to 10 s; no-op in dev browsers.
+  var lastHaAliveAt = 0;
+  function signalHaAlive() {
+    if (!window.Frame || !window.Frame.haAlive) return;
+    var n = Date.now();
+    if (n - lastHaAliveAt < 10000) return;
+    lastHaAliveAt = n;
+    try { window.Frame.haAlive(); } catch (e) { }
+  }
   // Compact subscribe_entities payload - PARTIAL by design: a change that only
   // moves an attribute arrives as {"lu":..., "c":..., "a": {"temperature": 21}}
   // with no "s" key, so it must MERGE into the stored entity, never replace it.
@@ -206,7 +221,7 @@
   function setStatus(s) {
     if (HA.status === s) return;
     HA.status = s;
-    if (s === 'live' || s === 'demo') HA.offlineSince = null;
+    if (s === 'live' || s === 'demo') { HA.offlineSince = null; if (s === 'live') signalHaAlive(); }
     else if (!HA.offlineSince) HA.offlineSince = Date.now();
     App.emit('ha-status', s);
   }
@@ -362,7 +377,7 @@
   // Fast lane every 5 min: sun.sun drives the theme + idle overlay.
   function pollSun() {
     if (HA.status !== 'live' || !HA.url) return;
-    rest('/api/states/sun.sun').then(function (d) { healEntity(d); }).catch(function () { });
+    rest('/api/states/sun.sun').then(function (d) { healEntity(d); signalHaAlive(); }).catch(function () { });
   }
   HA.pollSun = pollSun; // exposed for on-frame verification via devtools
   setInterval(pollSun, 300000);
@@ -375,6 +390,7 @@
     C.allEntities().forEach(function (id) { want[id] = true; });
     rest('/api/states').then(function (list) {
       (list || []).forEach(function (o) { if (want[o.entity_id]) healEntity(o); });
+      signalHaAlive();
     }).catch(function () { });
   }, 900000);
 

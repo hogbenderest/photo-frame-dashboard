@@ -235,30 +235,65 @@ public class MainActivity extends Activity {
   // root cannot read app data on this vendor build (kernel hook, same family
   // as /data/misc/dhcp - verified live), so Layer 3 never touches the beat; it
   // probes the loopback AssetServer over HTTP instead.
-  // Layer 2 (below): beat stale >5 min -> reload the WebView; still stale 5 min
-  // after a reload -> escalate: a root child (which survives our death)
-  // force-stops the app and am-starts it; Android brings HOME back fresh.
+  // Layer 1b (HA-alive, 2026-11-08): heartbeat() proves the JS loop runs but
+  // NOT that the WebView can still reach HA. helen_ian hung that exact way:
+  // loopback fetch 200, every external fetch dead, shell reaching HA fine, JS
+  // beat fresh - undetectable by the beat alone. ha.js stamps Frame.haAlive()
+  // on every successful HA round-trip (live transition + the 5-min sun poll +
+  // the 15-min sweep), so a fresh stamp proves the full external path.
+  // Layer 2 (below): beat stale >5 min, OR (beat fresh AND HA-alive stale
+  // >HA_STALE_MS) -> reload the WebView; still stale on a later tick within
+  // the shared reload window -> escalate: a root child (which survives our
+  // death) force-stops the app and am-starts it; Android brings HOME back
+  // fresh. The HA_STALE_MS guard (lastHaAliveMs > 0) means a process that
+  // never reached HA escalates at most once per app lifecycle - no restart
+  // loop during a genuine HA outage.
   // Layer 3 (busybox crond, root, half-hourly): app process, AssetServer HTTP
   // probe, gateway ping; escalates am start -> force-stop+start -> wifi toggle
   // -> reboot (3 consecutive failures, 1 reboot/6h cap). See assets/watchdog.sh.
   private volatile long lastBeatMs = 0;
+  private volatile long lastHaAliveMs = 0;
+  private static final long HA_STALE_MS = 600000; // 10 min = 2 missed 5-min sun polls
 
   private final Runnable webWatchdog = new Runnable() {
     @Override
     public void run() {
       handler.postDelayed(this, 60000);
       try {
-        long staleMs = SystemClock.elapsedRealtime() - lastBeatMs;
+        long now = SystemClock.elapsedRealtime();
+        long staleMs = now - lastBeatMs;
         if (lastBeatMs > 0 && staleMs > 300000) {
-          if (SystemClock.elapsedRealtime() - lastReloadAt > 300000) {
+          if (now - lastReloadAt > 300000) {
             Log.w(TAG, "JS beat stale " + (staleMs / 1000) + "s - reloading WebView");
-            lastReloadAt = SystemClock.elapsedRealtime();
+            lastReloadAt = now;
             web.reload();
           } else {
             // Reload was tried within the window and the beat is STILL stale:
             // the page is not recovering. Kill ourselves via a root child
             // (it survives our death), then am start; HOME comes back fresh.
             Log.w(TAG, "beat stale after reload - escalating process restart");
+            try {
+              root("am force-stop com.wesbos.homehq; sleep 5; am start -n com.wesbos.homehq/.MainActivity");
+            } catch (Exception e) {
+              Log.w(TAG, "escalation failed: " + e);
+            }
+            return; // process is about to die; stop rescheduling
+          }
+        } else if (lastBeatMs > 0 && staleMs <= 300000
+            && lastHaAliveMs > 0 && (now - lastHaAliveMs) > HA_STALE_MS) {
+          // The 2026-11-08 helen_ian signature: JS loop alive, external HA
+          // unreachable (WebView renderer/network hang). Same ladder as a
+          // stale beat: reload first; the stamp survives a reload, so if the
+          // next tick is still stale inside the reload window the reload did
+          // not fix it -> process restart. lastHaAliveMs > 0 bounds each app
+          // lifecycle to one reload + one restart during a real HA outage.
+          long haStaleMs = now - lastHaAliveMs;
+          if (now - lastReloadAt > 300000) {
+            Log.w(TAG, "HA unreachable " + (haStaleMs / 1000) + "s (JS beat alive) - reloading WebView");
+            lastReloadAt = now;
+            web.reload();
+          } else {
+            Log.w(TAG, "HA unreachable after reload - escalating process restart");
             try {
               root("am force-stop com.wesbos.homehq; sleep 5; am start -n com.wesbos.homehq/.MainActivity");
             } catch (Exception e) {
@@ -353,6 +388,13 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void heartbeat() {
       lastBeatMs = SystemClock.elapsedRealtime();
+    }
+
+    /** Layer 1b HA-alive stamp (see webWatchdog): proves the WebView can
+     *  still reach HA over the network, which heartbeat() does NOT. Memory only. */
+    @JavascriptInterface
+    public void haAlive() {
+      lastHaAliveMs = SystemClock.elapsedRealtime();
     }
   }
 }
