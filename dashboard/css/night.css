@@ -45,7 +45,7 @@ html.night-theme, html.night-theme body { background: #000; }
 .night-theme .toast--error { background: #ff0000; color: #140000; }
 .night-theme .toast-undo { color: var(--ink-2); background: rgba(255, 0, 0, .14); }
 .night-theme .toast-undo:active { background: rgba(255, 0, 0, .28); }
-.night-theme .sheet-scrim { background: rgba(20, 0, 0, .7); }
+.night-theme .sheet-scrim { background: rgba(20, 0, 0, .92); }
 .night-theme .banner { background: var(--card); }
 .night-theme .banner--ink { color: #ff0000; }
 .night-theme .banner-btn--solid { background: var(--ink); color: #140000; }

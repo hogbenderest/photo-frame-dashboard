@@ -16,7 +16,8 @@
 .ch-note--warn { color: var(--ink); background: rgba(var(--amber-rgb), .18); border-radius: var(--r-s); padding: 10px 14px; line-height: 1.5; }
 
 /* person detail sheet */
-.ch-sheet { min-width: 560px; }
+/* .ch-sheet fills the sheet's content box (620 wide - padding); a former
+   min-width: 560px here overflowed the 528px content box by 32px. */
 .ch-sheet .ch-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ch-sheet .ch-head b { font-size: 30px; font-weight: 800; }
 .ch-sheet .ch-head .num { font-size: 36px; font-weight: 800; margin-left: auto; color: var(--mute); }

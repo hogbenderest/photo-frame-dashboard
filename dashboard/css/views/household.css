@@ -209,7 +209,8 @@
 
 /* Room popup internals */
 .dlg--room .dlg-body { padding: 4px; }
-.rpd-cols { display: grid; grid-template-columns: 408px 408px; column-gap: 16px; }
+.rpd-cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.rpd-col { min-width: 0; }
 .rpd-onecol { max-width: 560px; margin: 0 auto; }
 .rpd-climate { display: flex; flex-direction: column; gap: 14px; }
 .rpd-now { display: flex; align-items: baseline; gap: 12px; }
@@ -226,7 +227,7 @@
 .rpd-lights { display: flex; flex-direction: column; gap: 4px; }
 .rpd-lrow { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; row-gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); min-height: 64px; }
 .rpd-lrow:last-child { border-bottom: 0; }
-.rpd-lname { font-size: 22px; font-weight: 800; }
+.rpd-lname { font-size: 22px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rpd-lrow input[type="range"] { grid-column: 1 / -1; }
 .rpd-media { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; }
 .is-busy { opacity: .5; }
@@ -250,7 +251,7 @@
 
 /* ---------------------------------------------------------------- night extras
    (night.css carries the token contract; these fix hard-coded surfaces) */
-.night-theme .dlg-scrim { background: rgba(0, 0, 0, .8); }
+.night-theme .dlg-scrim { background: rgba(0, 0, 0, .92); }
 .night-theme .dlg { background: #140000; }
 .night-theme .dlg-door-fresh { color: #ff0000; background: rgba(20, 0, 0, .6); }
 /* Spec 4: the photograph swaps to a red text summary at night, same footprint */

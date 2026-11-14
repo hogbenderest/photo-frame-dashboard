@@ -171,7 +171,10 @@
 
   function loadAll() {
     var ids = {};
-    C.chores.recurrences.forEach(function (r) { ids[entityIdFor(r.who)] = true; });
+    // recurrences is optional config (demo fixture has it, live config does
+    // not): an unguarded forEach here aborted loadAll BEFORE any list fetch,
+    // leaving the Tasks view stuck on "Loading..." forever in live mode.
+    (C.chores.recurrences || []).forEach(function (r) { ids[entityIdFor(r.who)] = true; });
     App.state.people.forEach(function (p) { ids[p.todo] = true; });
     ids[C.chores.familyTodo] = true;
     ids[C.chores.definitionsEntity] = true;

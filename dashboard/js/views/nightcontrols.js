@@ -58,50 +58,54 @@
   }
 
   // ------------------------------------------------------------ render
+  // The dim row renders ALWAYS for brightness-capable lights (hidden
+  // until on read as "no intensity control" in live testing): while off
+  // the minus button is disabled, plus powers on and steps up. The level
+  // shows the stored brightness even while off.
   function itemHTML(l) {
     var on = HA.on(l.id), un = HA.unavailable(l.id);
-    var pct = l.brightness && on ? Math.round((HA.attr(l.id, 'brightness') || 255) / 2.55) : null;
+    var b = HA.attr(l.id, 'brightness');
+    var pct = l.brightness ? Math.round((b != null ? b : 0) / 2.55) : null;
     var state = un ? 'Unreachable' : on ? 'On' : 'Off';
     return '<div class="ntp-item' + (on ? ' is-on' : '') + (un ? ' is-dead' : '') + '">' +
       '<button class="ntp-toggle" data-ntp-toggle="' + esc(l.id) + '"' + (un ? ' disabled' : '') + '>' +
-      '<span class="ntp-ic">' + App.icon('bulb', 62) + '</span>' +
+      '<span class="ntp-ic">' + App.icon('bulb', 42) + '</span>' +
       '<span class="ntp-name">' + esc(l.name) + '</span>' +
       '<span class="ntp-state">' + state + '</span>' +
       '</button>' +
-      (l.brightness && on && !un ?
+      (l.brightness && !un ?
         '<div class="ntp-dim">' +
-        '<button class="ntp-dimbtn" data-ntp-dim="-" data-id="' + esc(l.id) + '" aria-label="Dimmer">' + App.icon('minus', 34) + '</button>' +
-        '<span class="ntp-dimlvl num">' + (pct !== null ? pct + '%' : '') + '</span>' +
-        '<button class="ntp-dimbtn" data-ntp-dim="+" data-id="' + esc(l.id) + '" aria-label="Brighter">' + App.icon('plus', 34) + '</button>' +
+        '<button class="ntp-dimbtn" data-ntp-dim="-" data-id="' + esc(l.id) + '"' + (on ? '' : ' disabled') + ' aria-label="Dimmer">' + App.icon('minus', 28) + '</button>' +
+        '<span class="ntp-dimlvl num">' + (pct != null ? pct + '%' : '') + '</span>' +
+        '<button class="ntp-dimbtn" data-ntp-dim="+" data-id="' + esc(l.id) + '" aria-label="Brighter">' + App.icon('plus', 28) + '</button>' +
         '</div>' : '') +
       '</div>';
   }
   function render() {
     var ls = lights();
     $('#ntPanel').innerHTML =
-      '<div class="ntp-backdrop" data-ntp-close></div>' +
-      '<div class="ntp-card" role="dialog" aria-label="Quick light controls">' +
       '<div class="ntp-lights">' +
-      (ls.length ? ls.map(itemHTML).join('') : '<div class="ntp-empty">No lights on this frame</div>') +
+      (ls.length ? ls.map(itemHTML).join('') : '<div class="ntp-empty">No lights on this panel</div>') +
       '</div>' +
-      '<div class="ntp-actions">' +
-      '<button class="ntp-act ntp-act--more" data-ntp-more>' + App.icon('right', 20) + ' More</button>' +
+      '<div class="ntp-foot">' +
+      '<button class="ntp-act ntp-act--more" data-ntp-more>' + App.icon('right', 18) + ' More</button>' +
       '<button class="ntp-act ntp-act--done" data-ntp-done>Done</button>' +
-      '</div></div>';
+      '</div>';
   }
   function bind() {
     var p = $('#ntPanel');
     if (p._bound) return;
     p._bound = true;
     // stopPropagation on EVERY panel tap: the #night click handler would
-    // otherwise run its wake path straight through the panel.
+    // otherwise run its wake path straight through the panel. No backdrop
+    // any more (full-bleed): Done, More, Escape and the 30 s timer close.
     p.addEventListener('click', function (e) {
       e.stopPropagation();
       var t = e.target.closest('[data-ntp-toggle]');
       if (t && !t.disabled) { toggle(t.dataset.ntpToggle); return; }
       var d = e.target.closest('[data-ntp-dim]');
-      if (d) { dim(d.dataset.id, d.dataset.ntpDim === '+' ? 10 : -10); return; }
-      if (e.target.closest('[data-ntp-close],[data-ntp-done]')) { close(); return; }
+      if (d && !d.disabled) { dim(d.dataset.id, d.dataset.ntpDim === '+' ? 10 : -10); return; }
+      if (e.target.closest('[data-ntp-done]')) { close(); return; }
       if (e.target.closest('[data-ntp-more]')) { close(); App.setMode('day'); return; }
     });
   }

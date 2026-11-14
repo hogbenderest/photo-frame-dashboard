@@ -188,8 +188,11 @@
     var climateHTML = isZone ? climateZoneHTML(key) : isFL ? climateFrontHTML() : isPatio ? patioFanHTML() : '';
     var lightsHTML = lightRows(def);
     var twoCol = !!(climateHTML && (lightsHTML || (def.media && !climateHTML)));
-    var subtitle = isZone ? App.esc(def.name) + ' \u00B7 ' + App.esc(unitFor(def.aircon).name) + ' unit'
-      : isFL ? 'Front Lounge \u00B7 IR split' : isPatio ? 'Patio \u00B7 fan and lights' : App.esc(def.name);
+    // Subtitle adds the unit/kind info only: the title already names the
+    // room, and repeating it read as clutter (and threefold under the shell
+    // header behind the dialog).
+    var subtitle = isZone ? App.esc(unitFor(def.aircon).name) + ' unit'
+      : isFL ? 'IR split' : isPatio ? 'Fan and lights' : '';
     var mediaHTML = def.media ? ('<div class="rpd-media"><span class="rpd-lname">' + App.esc(def.media.name) + '</span>' +
       '<button class="btn" data-mplay="' + App.esc(def.media.id) + '"><span>Play / pause</span></button></div>') : '';
     var body =
