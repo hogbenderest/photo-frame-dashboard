@@ -39,6 +39,38 @@
 .nt-dimbtn:active { background: rgba(88, 0, 0, .4); }
 .nt-dimlvl { font-size: 22px; color: #860000; min-width: 64px; text-align: center; }
 
+/* Night quick-controls (bedroom nightMode frames): the big-button light
+   panel. It only ever renders inside #night, so the pure-red night palette
+   is hard-coded here like the .nt-* rules above it, never theme tokens.
+   While the panel is open its backdrop covers the clock and #ntDim; a
+   backdrop tap closes, so the dimmer is always one tap away. */
+.nt-panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; }
+.nt-panel.is-open { display: block; }
+.ntp-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0, 0, 0, .62); }
+.ntp-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 920px; max-width: calc(100% - 96px); background: #140000; border: 2px solid #3c0000; border-radius: 26px; padding: 26px 26px 22px; }
+.ntp-lights { display: flex; flex-direction: column; gap: 14px; }
+.ntp-item { border: 2px solid #3c0000; border-radius: 18px; overflow: hidden; }
+.ntp-item.is-on { border-color: #ff0000; }
+.ntp-item.is-dead { opacity: .45; }
+.ntp-toggle { width: 100%; min-height: 116px; display: flex; align-items: center; gap: 24px; padding: 14px 28px; background: transparent; border: 0; cursor: pointer; text-align: left; }
+.ntp-toggle:active { background: rgba(255, 0, 0, .1); }
+.ntp-ic { flex: none; width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 0, 0, .14); color: #ff0000; }
+.ntp-item.is-on .ntp-ic { background: #ff0000; color: #140000; }
+.ntp-name { flex: 1; font-size: 38px; font-weight: 800; color: #ff0000; }
+.ntp-state { font-size: 26px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #860000; }
+.ntp-item.is-on .ntp-state { color: #ff0000; }
+.ntp-dim { display: flex; align-items: center; gap: 14px; padding: 0 24px 18px; }
+.ntp-dimbtn { flex: 1; height: 72px; border-radius: 16px; border: 2px solid #580000; background: rgba(88, 0, 0, .18); color: #ff0000; display: grid; place-items: center; cursor: pointer; }
+.ntp-dimbtn:active { background: rgba(88, 0, 0, .45); }
+.ntp-dimlvl { min-width: 110px; text-align: center; font-size: 30px; font-weight: 800; color: #860000; }
+.ntp-actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: 22px; }
+.ntp-act { height: 72px; padding: 0 34px; border-radius: 16px; font-size: 26px; font-weight: 800; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.ntp-act--more { border: 2px solid #580000; background: transparent; color: #ff0000; }
+.ntp-act--more:active { background: rgba(88, 0, 0, .45); }
+.ntp-act--done { border: 0; background: #ff0000; color: #140000; }
+.ntp-act--done:active { background: #cc0000; }
+.ntp-empty { padding: 40px; text-align: center; font-size: 26px; font-weight: 700; color: #860000; }
+
 /* ---- night-theme pure-red overrides ----
    The user's rule is absolute: G=0, B=0 in night mode. The night clock
    overlay colours are harmonised to the same pure-red family. */

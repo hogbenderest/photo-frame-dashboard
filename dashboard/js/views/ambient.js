@@ -63,6 +63,12 @@
       '<span class="nt-dimlvl num" id="ntDimLvl"></span>' +
       '<button class="nt-dimbtn" data-dim="+" aria-label="Brighter">' + App.icon('plus', 22) + '</button>' +
       '</div>');
+    // Quick-controls mount (nightcontrols.js renders into it): another
+    // STATIC sibling per the ntDim comment above, appended LAST so it
+    // stacks above both .nt-inner and #ntDim while open. Its own click
+    // handler stops propagation, so panel taps never reach the
+    // click-to-wake listener below.
+    $('#night').insertAdjacentHTML('beforeend', '<div class="nt-panel" id="ntPanel"></div>');
     $('#ntDim').addEventListener('click', function (e) {
       var b = e.target.closest('[data-dim]');
       if (!b) return;
@@ -74,10 +80,17 @@
     amb.show = new App.Slideshow($('#ambient .amb-stage'), { layout: 'cover', captions: false, interval: 14000 });
     $('#ambient').addEventListener('click', function () { App.setMode('day'); App.go('home'); });
     $('#night').addEventListener('click', function () {
+      // Bedroom night profiles (helen_ian, alexa, study) open the
+      // quick-controls light panel on the first tap instead of the full
+      // day UI: wake, one tap per toggle, big buttons, minimal reading.
+      // openNightControls returns false under a critical alert, so the
+      // historic paths still run (a takeover at z-70 covers this overlay
+      // anyway).
       // On night-theme profiles, nightdash inverts an already-dark UI into a
       // bright sepia mess; the base.css suppresses the filter but returning
       // to day directly is cleaner.
       var prof = C.profiles[C.frameId] || {};
+      if (prof.kind === 'bedroom' && prof.nightMode && App.openNightControls && App.openNightControls()) return;
       if (prof.nightMode) App.setMode('day');
       else App.setMode('nightdash');
     });

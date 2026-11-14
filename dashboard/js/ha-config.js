@@ -357,7 +357,7 @@
       kyle:      { name: 'Kyle', aircon: 'kyle', lights: [{ id: 'light.ikea_of_sweden_tradfri_bulb_e14_cws_globe_806lm', name: 'Sphere Light', brightness: true }], chores: ['kyle'] },
       marcus:    { name: 'Marcus', aircon: 'marcus', lights: [], chores: ['marcus'] },
       connor:    { name: 'Connor', aircon: 'connor', lights: [], chores: ['connor'] },
-      study:     { name: 'Study', aircon: 'study', lights: [{ id: 'light.keyboard_light_strip', name: 'Keyboard Light Strip', brightness: true }], chores: [] },
+      study:     { name: 'Study', aircon: 'study', lights: [{ id: 'light.keyboard_light_strip', name: 'Keyboard Light Strip', brightness: false }], chores: [] },
       // Living-room-frame rooms (downstairs areas around the frame itself)
       frontlounge: { name: 'Front Lounge', climate: 'climate.front_lounge',
                      lights: [{ id: 'light.alexa_lamp', name: 'Alexa Lamp', brightness: true }] },

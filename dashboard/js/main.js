@@ -24,4 +24,5 @@ import './views/aircon.js';
 import './views/room.js';
 import './views/cellar.js';
 import './views/ambient.js';
+import './views/nightcontrols.js';
 import './diag.js';

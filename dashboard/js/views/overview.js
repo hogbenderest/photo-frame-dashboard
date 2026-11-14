@@ -248,7 +248,11 @@
           App.$$('[data-lit]', dlg).forEach(function (b) {
             b.addEventListener('click', function () {
               var id = b.dataset.lit;
-              cmd(foot, b, HA.callService(HA.on(id) ? 'switch.turn_off' : 'switch.turn_on', { entity_id: id }));
+              // Domain-correct toggle (room.js pattern): switch.turn_on is
+              // rejected by HA for light.* entities, which left the Bed
+              // Strip row broken here until now.
+              var domain = id.split('.')[0];
+              cmd(foot, b, HA.callService(HA.on(id) ? domain + '.turn_off' : domain + '.turn_on', { entity_id: id }));
             });
           });
           App.$$('[data-lbr]', dlg).forEach(function (r) {
