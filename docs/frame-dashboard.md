@@ -205,7 +205,36 @@ adb shell am start -n com.wesbos.homehq/.MainActivity --ez debug true
 PID=$(adb shell "ps \| grep homehq" | awk '{print $2}')
 adb forward tcp:9222 localabstract:webview_devtools_remote_$PID
 node scripts/frame-devtools.mjs          # reload + capture console/network/state
+node scripts/verify-frame.mjs helen_ian  # identity gate: HACONFIG.frameId must match
 ```
+
+## Frame-state protocol (2026-11-15)
+
+One tunnel port = one frame. The 2026-11-14 incident pushed study's `ha.json`
+onto helen_ian through a reused port; `verify-frame.mjs` is the gate against
+a repeat. Run it after EVERY deploy and before any DevTools work on a frame.
+
+**Test-state ledger.** Any forced frame state - `App.nightOverride('sleep')`,
+`App.brightnessSet`, forced modes, toggled real lights - is written down when
+set and restored as the FINAL action of the session, then re-verified by
+reading back (`App.mode`, `App.nightOverride()`, brightness levels). Never
+restore mid-session while a human is still testing: their taps land between
+commands (a 16:31:08 "Wind down" tap landed seconds after a verified restore
+and held helen_ian in night mode for 17 hours).
+
+**Manual Sleep override semantics.** `App.nightOverride('sleep')` is a
+deliberate, temporary state. It expires at `min(next 07:00 after it was
+set, set-time + 4h)` (4h cap via `MANUAL_SLEEP_MAX_MS`); the night clock
+shows a `MANUAL - till <time>` chip while it holds, and the settings sheet
+shows the actual expiry time. Overrides written before this change carry no
+`hq-night-sleep-at` timestamp and are treated as expired immediately. The
+expiry lives in the `nightOverride()` GETTER (authoritative for every
+consumer) and is kicked by `applyNightTheme` so non-nightMode profiles
+(kyle/marcus/connor still get the Wind down button) also expire. Expiry
+inside automatic night is seamless: clearing the override at 03:30 leaves
+`autoNight()` holding the theme. The predicate matrix lives in
+`scripts/test-night-predicate.js` - run it before any deploy touching
+`app.js`.
 
 ## Gotchas learned on this build
 

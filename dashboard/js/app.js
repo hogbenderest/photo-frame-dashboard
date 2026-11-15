@@ -308,11 +308,57 @@
   //      and ends at a fixed 07:00 local, all year - summer sunrise ~05:00
   //      must never end it early. Hour fallback when the entity is missing
   //      (boot race, HA offline)
+  // Manual Sleep is a deliberate, temporary state, never a permanent one:
+  // it expires at min(next 07:00 after it was set, set-time + 4h), so an
+  // accidental or test tap can never hold a frame out of auto mode
+  // silently (2026-11-15: a 16:31 test tap held helen_ian in night mode
+  // for 17 hours past the user's restore request). The expiry lives in
+  // the nightOverride() GETTER so every consumer sees it -
+  // isNightThemeActive short-circuits for non-nightMode profiles, but
+  // their Wind down button still writes the override (challenger P0).
+  // Legacy overrides written before this change carry no timestamp and
+  // are treated as expired immediately (never persist silently).
+  // Timestamps use App.now() (frame clock) for consistency with the
+  // 07:00 wake, never raw Date.now().
+  var MANUAL_SLEEP_MAX_MS = 4 * 60 * 60 * 1000;
+  function sleepOverrideExpired(now) {
+    try {
+      var at = parseInt(localStorage.getItem('hq-night-sleep-at'), 10);
+      if (!isFinite(at)) return true; // missing or unparsable stamp = expired
+      var next7 = new Date(at);
+      next7.setHours(WAKE_HOUR, 0, 0, 0);
+      if (next7.getTime() <= at) next7.setDate(next7.getDate() + 1); // strictly after set-time
+      var limit = Math.min(next7.getTime(), at + MANUAL_SLEEP_MAX_MS);
+      if (now < limit) return false;
+      localStorage.removeItem('hq-night-override');
+      localStorage.removeItem('hq-night-sleep-at');
+      return true;
+    } catch (e) { return false; }
+  }
+  App.sleepOverrideExpiresAt = function () {
+    try {
+      var at = parseInt(localStorage.getItem('hq-night-sleep-at'), 10);
+      if (!isFinite(at)) return null;
+      var next7 = new Date(at);
+      next7.setHours(WAKE_HOUR, 0, 0, 0);
+      if (next7.getTime() <= at) next7.setDate(next7.getDate() + 1);
+      return Math.min(next7.getTime(), at + MANUAL_SLEEP_MAX_MS);
+    } catch (e) { return null; }
+  };
   App.nightOverride = function (v) {
     try {
-      if (v === undefined) return localStorage.getItem('hq-night-override') || null;
-      if (v === null) localStorage.removeItem('hq-night-override');
-      else localStorage.setItem('hq-night-override', v);
+      if (v === undefined) {
+        var ov = localStorage.getItem('hq-night-override') || null;
+        if (ov === 'sleep' && sleepOverrideExpired(App.now().getTime())) return null;
+        return ov;
+      }
+      if (v === null) {
+        localStorage.removeItem('hq-night-override');
+        localStorage.removeItem('hq-night-sleep-at');
+      } else {
+        localStorage.setItem('hq-night-override', v);
+        if (v === 'sleep') localStorage.setItem('hq-night-sleep-at', String(App.now().getTime()));
+      }
     } catch (e) { }
     if (v !== undefined) App.applyNightTheme();
     return v;
@@ -356,6 +402,7 @@
   };
 
   App.applyNightTheme = function () {
+    App.nightOverride(); // expire stale manual sleeps for EVERY profile (isNightThemeActive short-circuits on non-nightMode ones)
     var isNight = App.isNightThemeActive();
     document.documentElement.classList.toggle('night-theme', isNight);
     document.getElementById('stage').classList.toggle('night-theme', isNight);
@@ -595,6 +642,13 @@
       var designs = [['aurora', 'Aurora'], ['gallery', 'Gallery'], ['studio', 'Studio']];
       var cur = App.applyDesign();
       var sleeping = App.nightOverride() === 'sleep';
+      // Show the ACTUAL expiry, not a generic ceiling: at 23:00 the 4-hour
+      // cap (03:00) beats the next-07:00 rule, and the copy must match the
+      // chip on the night clock.
+      var sleepExp = sleeping ? App.sleepOverrideExpiresAt() : null;
+      var sleepPolicy = sleeping
+        ? 'Sleeping now (manual) \u00B7 clears at ' + (sleepExp ? App.fmt.time(new Date(sleepExp), false) + ' ' + App.fmt.ampm(new Date(sleepExp)) : 'the next wake')
+        : 'Automatic \u00B7 ' + (prof.quietHours ? 'quiet hours' : 'sunset to 7:00 AM') + '. Fixed wake, all year.';
       var d = App.brightnessLevel('day'), n = App.brightnessLevel('night');
       var close = App.sheet(
         '<div class="set-sheet">' +
@@ -603,7 +657,7 @@
         '<div class="seg set-designs">' + designs.map(function (x) { return '<button data-setdesign="' + x[0] + '" class="' + (cur === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<div class="label">Night</div>' +
         '<div class="set-row set-nightrow">' +
-        '<span class="set-policy">' + (sleeping ? 'Sleeping now (manual) - tap Auto to return to the schedule.' : 'Automatic \u00B7 ' + (prof.quietHours ? 'quiet hours' : 'sunset to 7:00 AM') + '. Fixed wake, all year.') + '</span>' +
+        '<span class="set-policy">' + sleepPolicy + '</span>' +
         '<button class="btn ' + (sleeping ? '' : 'btn--solid') + '" data-nightauto>Auto</button>' +
         '<button class="btn ' + (sleeping ? 'btn--solid' : '') + '" data-nightsleep>Sleep now</button>' +
         '</div>' +

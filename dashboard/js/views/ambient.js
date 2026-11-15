@@ -26,11 +26,21 @@
     var g = HA.state(C.security.garage.cover);
     if (g && g !== 'closed') line += ' \u00B7 Garage ' + g;
     var leak = HA.on(C.security.leakAggregate);
+    // Manual-sleep visibility (2026-11-15): an override that outlived its
+    // purpose held a frame in night mode silently for a day. The chip shows
+    // exactly when it self-clears. Repainted every minute with the clock.
+    var chip = '';
+    if (App.nightOverride() === 'sleep') {
+      var exp = App.sleepOverrideExpiresAt();
+      chip = '<div class="nt-chip">' + App.icon('moon', 16) + ' Manual \u00B7 till ' +
+        (exp ? App.fmt.time(new Date(exp), false) + ' ' + App.fmt.ampm(new Date(exp)) : 'next wake') + '</div>';
+    }
     return '<div class="nt-left">' +
       '<div class="nt-time num">' + App.fmt.time(n, false) + '</div>' +
       '<div class="nt-date">' + App.fmt.day(n) + ', ' + App.fmt.month(n) + ' ' + n.getDate() + '</div>' +
       '</div>' +
       '<div class="nt-right">' +
+      chip +
       '<div class="nt-line">' + line + '</div>' +
       '<div class="nt-lock">' + App.icon('door', 20) + ' ' + (leak ? 'LEAK DETECTED' : 'Sensors quiet') + '</div>' +
       '</div>';

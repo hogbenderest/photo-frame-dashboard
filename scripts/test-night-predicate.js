@@ -96,5 +96,68 @@ App.setTime(7, 0);
 if (App.isNightThemeActive() !== false) { fail++; console.log('  FAIL 07:00 fallback boundary (expected day)'); }
 else console.log('  PASS 07:00 fallback boundary -> day');
 
+// ---- manual Sleep expiry (2026-11-15) -------------------------------------
+// Rule: min(next 07:00 strictly after set-time, set-time + 4h). The
+// assertions read App.nightOverride() (the authoritative getter), not the
+// theme, because expiry can land inside automatic night and stay invisible.
+function expCase(label, setH, setM, checkH, checkM, sun, expectCleared) {
+  sunState = sun;
+  App.setTime(setH, setM);
+  App.nightOverride('sleep');
+  App.setTime(checkH, checkM);
+  var cleared = App.nightOverride() === null;
+  var ok = cleared === expectCleared;
+  if (!ok) fail++;
+  console.log((ok ? '  PASS ' : '  FAIL ') + 'sleep@' + (setH < 10 ? '0' + setH : setH) + ':' + (setM < 10 ? '0' + setM : setM) +
+    ' check@' + (checkH < 10 ? '0' + checkH : checkH) + ':' + (checkM < 10 ? '0' + checkM : checkM) +
+    ' sun=' + (sun || 'missing') + ' -> override ' + (cleared ? 'CLEARED' : 'held') + (ok ? '' : ' (expected ' + (expectCleared ? 'cleared' : 'held') + ')  ' + (ok ? '' : '!! ' + label)));
+}
+expCase('3am sleep holds to the 07:00 wake', 3, 0, 6, 55, 'below_horizon', false);
+expCase('3am sleep expires at 07:00 wake', 3, 0, 7, 5, 'above_horizon', true);
+expCase('set at 06:00: next-07:00 beats the 4h cap', 6, 0, 7, 10, 'above_horizon', true);
+expCase('set at exactly 07:00: next wake is TOMORROW (no instant expiry)', 7, 0, 7, 10, 'above_horizon', false);
+expCase('afternoon test tap expires after 4h', 16, 31, 20, 35, 'above_horizon', true);
+expCase('afternoon test tap held within 4h', 16, 31, 19, 0, 'above_horizon', false);
+
+// 4h cap across midnight cannot be expressed with setTime (it shifts hours
+// within the real day, so "23:30 then 03:30" would travel BACKWARD): stamp
+// the timestamp directly at the check time instead.
+function stampCase(label, ageMs, expectCleared) {
+  sunState = 'below_horizon'; // 03:30, inside automatic night
+  App.setTime(3, 30);
+  App.nightOverride('sleep');
+  store['hq-night-sleep-at'] = String(App.now().getTime() - ageMs);
+  var cleared = App.nightOverride() === null;
+  var stillNight = App.isNightThemeActive(); // auto night must hold seamlessly
+  var ok = cleared === expectCleared && stillNight === true;
+  if (!ok) fail++;
+  console.log((ok ? '  PASS ' : '  FAIL ') + label + ' -> override ' + (cleared ? 'CLEARED' : 'held') +
+    ', theme ' + (stillNight ? 'night (seamless)' : 'DAY (!! interrupted auto night)') +
+    (ok ? '' : ' (expected ' + (expectCleared ? 'cleared' : 'held') + ' + night)'));
+}
+stampCase('4h cap: sleep set 23:30, checked 03:30 (exactly at limit)', 4 * 60 * 60 * 1000, true);
+stampCase('4h cap boundary: 1 minute inside the window', 4 * 60 * 60 * 1000 - 60000, false);
+
+// legacy migration: an override written before the timestamp existed must
+// be treated as expired immediately (never persist silently)
+sunState = 'above_horizon';
+App.setTime(9, 44);
+store['hq-night-override'] = 'sleep';
+delete store['hq-night-sleep-at'];
+if (App.nightOverride() !== null) { fail++; console.log('  FAIL legacy sleep without timestamp (expected immediate expiry)'); }
+else console.log('  PASS legacy sleep without timestamp -> cleared immediately');
+
+// expiry must be reachable for non-nightMode profiles too (Wind down still
+// writes the override on those frames; the applyNightTheme kick does it)
+sandbox.HACONFIG.profile = function () { return { nightMode: false }; };
+App.setTime(16, 31);
+App.nightOverride('sleep');
+App.setTime(21, 0);
+App.applyNightTheme(); // the periodic kick, not the theme-gated path
+var goneForNonNight = App.nightOverride() === null;
+if (!goneForNonNight) { fail++; console.log('  FAIL non-nightMode profile override expiry via applyNightTheme kick'); }
+else console.log('  PASS non-nightMode profile override expires via the applyNightTheme kick');
+sandbox.HACONFIG.profile = function () { return { nightMode: true }; };
+
 console.log(fail === 0 ? 'ALL PASS' : fail + ' FAILURE(S)');
 process.exit(fail === 0 ? 0 : 1);
