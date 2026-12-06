@@ -151,7 +151,7 @@
         testValve: 'script.retic_frame_test_valve', // fields: valve, duration
         // Per-zone stop: stations via opensprinkler.stop on the station switch
         // (verified per-station: pyopensprinkler sends /cm sid=en=0 for that
-        // station only); patio valves via switch.turn_off.
+        // station only); patio valves via valve.close_valve.
         stopStation: 'opensprinkler.stop'
       },
       map: {
@@ -170,8 +170,8 @@
         { n: 5, name: 'Letterbox Lawn',    run: 'binary_sensor.opensprinkler_s05_station_running', enabled: 'switch.opensprinkler_s05_station_enabled', station: 'switch.opensprinkler_s05_station_enabled', kind: 'station' },
         { n: 6, name: 'Driveway Lawn',     run: 'binary_sensor.opensprinkler_s06_station_running', enabled: 'switch.opensprinkler_s06_station_enabled', station: 'switch.opensprinkler_s06_station_enabled', kind: 'station' },
         { n: 7, name: 'Hedge Borders',     run: 'binary_sensor.opensprinkler_s07_station_running', enabled: 'switch.opensprinkler_s07_station_enabled', station: 'switch.opensprinkler_s07_station_enabled', kind: 'station' },
-        { n: 8, name: 'Centre Garden Bed', run: 'switch.centre_garden_bed', enabled: null, station: 'switch.centre_garden_bed', kind: 'valve' },
-        { n: 9, name: 'Garden Borders',    run: 'switch.garden_borders',   enabled: null, station: 'switch.garden_borders',   kind: 'valve' }
+        { n: 8, name: 'Centre Garden Bed', run: 'valve.centre_garden_bed', enabled: null, station: 'valve.centre_garden_bed', kind: 'valve' },
+        { n: 9, name: 'Garden Borders',    run: 'valve.garden_borders',   enabled: null, station: 'valve.garden_borders',   kind: 'valve' }
       ],
       // Canonical soil-moisture list: only the soil_moisture sensors, never the
       // humidity/battery/temperature duplicates from the same devices.
@@ -182,7 +182,6 @@
         { id: 'sensor.patio_tomato_plant_soil_moisture', name: 'Patio Tomato' },
         { id: 'sensor.balcony_bay_leaf_soil_moisture_soil_moisture', name: 'Balcony Bay Leaf' },
         { id: 'sensor.palm_pot_plant_soil_moisture_soil_moisture', name: 'Palm Pot' },
-        { id: 'sensor.third_reality_inc_3rsm0347z_soil_moisture', name: 'Plant Meter 1' },
         { id: 'sensor.landing_balcony_plants_soil_moisture', name: 'Plant Meter 2' },
         { id: 'sensor.temporary_device_2_soil_moisture', name: 'Plant Meter 3' }
       ],

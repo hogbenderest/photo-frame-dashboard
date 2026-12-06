@@ -4,14 +4,17 @@
 // Watering dashboard clip-paths; render order is load-bearing - see gotcha 3).
 // - Test runs go ONLY through the frame scripts capped at 120 s server-side.
 // - Per-zone stop: stations via opensprinkler.stop (per-station verified),
-//   patio valves via switch.turn_off (their auto-off automations untouched).
+//   patio valves via valve.close_valve (their auto-off automations untouched).
 // - Stop All and rain delay are hold-to-confirm.
 // - The panel is a control surface; scheduling stays in HA/OpenSprinkler.
 (function () {
   'use strict';
   var C = window.HACONFIG, HA = window.HA, V = { zones: null, mapBound: false };
 
-  function zoneRunning(z) { return HA.on(z.run); }
+  function zoneRunning(z) {
+    var s = HA.state(z.run);
+    return s === 'on' || s === 'open';
+  }
   function zoneEnabled(z) { return z.enabled ? HA.state(z.enabled) !== 'off' : true; }
 
   function statusStrip() {
@@ -72,7 +75,7 @@
       var z = V.zones[n];
       if (!z) return;
       var conf = C9.zones[n - 1];
-      var run = HA.on(conf.run);
+      var run = zoneRunning(conf);
       var dis = conf.enabled && HA.state(conf.enabled) === 'off';
       g.classList.toggle('is-run', run);
       g.classList.toggle('is-off', !run && dis);
@@ -146,7 +149,7 @@
     if (!z) return;
     var p;
     if (z.kind === 'station') p = HA.callService(C.watering.actions.stopStation, { entity_id: z.station });
-    else p = HA.callService('switch.turn_off', { entity_id: z.station });
+    else p = HA.callService('valve.close_valve', { entity_id: z.station });
     p.then(function () {
       App.toast('<b>' + App.esc(z.name) + '</b> stopped', { icon: 'check' });
     }).catch(function () {

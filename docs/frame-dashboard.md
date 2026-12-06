@@ -136,8 +136,8 @@ zone-number mapping was verified point-by-point against the corrected_v2 source 
 | 5 | Letterbox Lawn (2 areas) | `...s05...` | both parts exact; tap sheet verified |
 | 6 | Driveway Lawn | `...s06...` | exact |
 | 7 | Hedge Borders (2 areas) | `...s07...` | both parts exact |
-| 8 | Centre Garden Bed | `switch.centre_garden_bed` | patio valve; test-run disabled while on |
-| 9 | Garden Borders | `switch.garden_borders` | patio valve |
+| 8 | Centre Garden Bed | `valve.centre_garden_bed` | patio valve; test-run disabled while open |
+| 9 | Garden Borders | `valve.garden_borders` | patio valve |
 
 Live semantics proven on-frame (2026-10-18): `script.retic_frame_test_zone` started station 1
 (map zone 1 `is-run`, zone 2 untouched); `opensprinkler.stop` on the station entity stopped
