@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=1280, initial-scale=1, user-scalable=no">
   <meta name="theme-color" content="#f4f0e7">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' http: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: http: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http: https: ws: wss:; media-src 'self' blob: http: https:; object-src 'none'; base-uri 'self'">
   <title>Home HQ</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
@@ -15,19 +16,7 @@
   <link rel="stylesheet" href="css/themes/aurora.css">
   <link rel="stylesheet" href="css/themes/gallery.css">
   <link rel="stylesheet" href="css/base.css">
-  <script>
-    // Resolve the design concept before first paint to avoid a theme flash.
-    // Precedence: user pick (localStorage) > ?design= (dev) > profile default
-    // (applied by JS once ha.json lands) > studio.
-    (function () {
-      try {
-        var d = localStorage.getItem('hq-design');
-        var q = new URLSearchParams(location.search).get('design');
-        if (q && /^(aurora|gallery|studio)$/.test(q)) d = q;
-        if (d && /^(aurora|gallery|studio)$/.test(d)) document.documentElement.dataset.design = d;
-      } catch (e) { }
-    })();
-  </script>
+  <script src="js/theme-boot.js"></script>
   <link rel="stylesheet" href="css/views/home.css">
   <link rel="stylesheet" href="css/views/calendar.css">
   <link rel="stylesheet" href="css/views/chores.css">
@@ -39,8 +28,8 @@
   <link rel="stylesheet" href="css/views/cameras.css">
   <link rel="stylesheet" href="css/views/watering.css">
   <link rel="stylesheet" href="css/views/aircon.css">
-  <link rel="stylesheet" href="css/views/room.css">
   <link rel="stylesheet" href="css/views/cellar.css">
+  <link rel="stylesheet" href="css/slideshow.css">
   <link rel="stylesheet" href="css/views/ambient.css">
   <link rel="stylesheet" href="css/views/household.css">
   <link rel="stylesheet" href="css/views/bedroom.css">
@@ -73,7 +62,6 @@
       <section class="view" id="view-cameras" data-view="cameras"></section>
       <section class="view" id="view-watering" data-view="watering"></section>
       <section class="view" id="view-aircon" data-view="aircon"></section>
-      <section class="view" id="view-room" data-view="room"></section>
       <section class="view" id="view-cellar" data-view="cellar"></section>
       <div class="banners" id="banners"></div>
     </main>

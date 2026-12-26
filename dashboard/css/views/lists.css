@@ -7,9 +7,9 @@
 .li-tab.is-active b { color: var(--warm); }
 .li-rows { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 8px; align-content: start; overflow: hidden; }
 .li-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-s); background: var(--card); border: 2px solid var(--line); }
-.li-check { width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--ink); background: transparent; display: flex; align-items: center; justify-content: center; color: transparent; cursor: pointer; flex: none; }
+.li-check { width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--ink); background: transparent; display: flex; align-items: center; justify-content: center; color: transparent; cursor: pointer; flex: none; }
 .li-name { font-size: var(--fs-body); font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.li-x { margin-left: auto; border: none; background: none; color: var(--mute); cursor: pointer; padding: 6px; }
+.li-x { margin-left: auto; border: none; background: none; color: var(--mute); cursor: pointer; padding: 10px; }
 .li-item.is-done { opacity: .45; }
 .li-item.is-done .li-check { background: var(--ok); border-color: var(--ok); color: #fff; }
 .night-theme .li-item.is-done .li-check { color: #140000; }

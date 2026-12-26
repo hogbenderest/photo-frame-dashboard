@@ -97,6 +97,8 @@
     V.el.addEventListener('pointerdown', function (e) {
       var chip = e.target.closest('[data-mode]');
       if (chip) {
+        if (chip._holdBound) return; // App.hold stacks listeners if re-bound per press
+        chip._holdBound = true;
         App.hold(chip, 1100, {
           enabled: function () { return !chip.classList.contains('is-active'); },
           done: function () { setMode(chip.dataset.mode); },
@@ -105,6 +107,8 @@
       }
       var g = e.target.closest('[data-gdo]');
       if (g) {
+        if (g._holdBound) return;
+        g._holdBound = true;
         App.hold(g, 1400, {
           enabled: function () { return !g.disabled; },
           done: function () { garage(g.dataset.gdo); },

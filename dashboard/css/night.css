@@ -132,3 +132,39 @@ html.night-theme, html.night-theme body { background: #000; }
 .night-theme #view-bedroom .play-circle { background: #1a0000; }
 .night-theme #view-bedroom .weather-bottom { border-color: var(--line); }
 
+/* ---- Watering at night: red-only. The daytime site-plan raster and the
+   hard-coded blue/green zone polygons were the largest night-contract
+   breach in the review; the map now renders dark red. ---- */
+.night-theme .rz-map { background: #140000; }
+.night-theme .rz-svgel image { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-45deg) saturate(2.5) brightness(.45); }
+.night-theme .rz-pz path { fill: rgba(255, 0, 0, .16); }
+.night-theme .rz-pz:hover path { fill: rgba(255, 0, 0, .3); }
+.night-theme .rz-pz.is-run path { fill: rgba(255, 0, 0, .38); }
+.night-theme .rz-pz.is-off path { fill: rgba(255, 0, 0, .05); }
+.night-theme .rz-pz.is-holding path,
+.night-theme .rz-pz.is-run.is-holding path { fill: rgba(255, 0, 0, .55); }
+.night-theme .rz-pzn { fill: #ff0000; stroke: rgba(20, 0, 0, .8); }
+.night-theme .rz-pz.is-run .rz-pzn { fill: #ff0000; }
+
+/* ---- Cameras at night: no imagery, red chrome. A full-colour daylight
+   snapshot rendered on the living frame at night (P0-6). ---- */
+.night-theme .cam-img { background: #140000; }
+.night-theme .cam-img img { visibility: hidden; }
+.night-theme .cam-img.is-broken:after { color: #8c0000; }
+.night-theme .cam-tap { color: rgba(255, 0, 0, .6); }
+.night-theme .cam-chip { background: rgba(255, 0, 0, .16); }
+.night-theme .cam-demo { color: #8c0000; }
+.night-theme .cam-big-img { background: #140000; }
+.night-theme .cam-big-img img { visibility: hidden; }
+
+/* ---- Music album art rests at night (artwork is photography too). ---- */
+.night-theme .mu-art img { display: none; }
+
+/* ---- Photos view rests at night, same contract as the bedroom tiles. ---- */
+.night-theme #view-photos .ph-stage,
+.night-theme #view-photos .ph-cap,
+.night-theme #view-photos .ph-zone,
+.night-theme #view-photos .ph-count,
+.night-theme #view-photos .ph-paused { display: none; }
+.night-theme #view-photos:after { content: 'Photos rest at night'; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; color: var(--mute); font-size: 22px; font-weight: 800; letter-spacing: .06em; }
+

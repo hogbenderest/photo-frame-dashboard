@@ -10,7 +10,7 @@
 .cl-capbar { height: 12px; border-radius: 999px; background: rgba(var(--ink-rgb), .08); overflow: hidden; margin-top: 6px; }
 .cl-capbar span { display: block; height: 100%; width: var(--v); background: var(--warm); border-radius: 999px; }
 .cl-modes { display: flex; gap: 8px; }
-.cl-tab { padding: 8px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); font-size: var(--fs-min); font-weight: 800; cursor: pointer; }
+.cl-tab { padding: 10px 18px; min-height: 48px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); font-size: var(--fs-min); font-weight: 800; cursor: pointer; }
 .cl-tab b { color: var(--mute); }
 .cl-tab.is-active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .cl-tab.is-active b { color: var(--warm); }

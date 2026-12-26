@@ -14,8 +14,10 @@
   --alert-rgb: 170 60 50;
   --amber: #a8b894;
   --amber-rgb: 168 184 148;
-  --ok: #a3b58f;
-  --ok-rgb: 163 181 143;
+  /* Pastel sage failed as text on the warm paper (~1.9:1); darker sage keeps
+     the theme accent readable while filling the same role. */
+  --ok: #4c6b52;
+  --ok-rgb: 76 107 82;
   --warm: #eddfcc;
   --warm-rgb: 237 223 204;
   --c-ink: #2c3c2c;

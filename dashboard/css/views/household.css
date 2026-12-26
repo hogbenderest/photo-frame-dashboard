@@ -1,8 +1,8 @@
 /* ============================================================================
    Household: shell header + bottom nav, the Living Room Overview
-   (docs/living-room-layout.md geometry), room cards, spec'd dialogs,
-   Rooms and More. All colour via tokens so the three themes and the
-   red-only night contract restyle without component edits. */
+   (household geometry as built; see docs/frame-dashboard.md), room cards,
+   spec'd dialogs, Rooms and More. All colour via tokens so the three themes
+   and the red-only night contract restyle without component edits. */
 
 /* ---------------------------------------------------------------- shell header */
 .shell-head {
@@ -89,6 +89,9 @@
   background: var(--card);
 }
 .rcard:active { transform: scale(.985); }
+/* Fault states read as failures, not as healthy cards (P2-2). */
+.rcard.is-dead { border-style: dashed; opacity: .85; }
+.rcard.is-dead .rcard-primary { color: var(--mute); }
 .rcard-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rcard-top b { font-size: 24px; font-weight: 800; font-stretch: 80%; }
 .rcard-ico .i { width: 24px; height: 24px; color: var(--ink-2); }
@@ -154,13 +157,18 @@
 .rms-group { margin-bottom: 18px; }
 .rms-gname { font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); margin: 12px 0; }
 .rms-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.rms-grid .rcard { grid-template-rows: 32px 1fr 1fr; min-height: 140px; }
+.rms-grid .rcard { grid-template-rows: 32px 1fr 1fr; min-height: 120px; }
+/* Scroll cue for the room directory: the UPSTAIRS group used to disappear
+   behind the nav with no sign more content existed. */
+#view-rooms::-webkit-scrollbar { width: 8px; }
+#view-rooms::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
 
 /* ---------------------------------------------------------------- more view */
 .more-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 140px; gap: 16px; }
 .more-tile {
   display: grid; align-content: center; justify-items: start; gap: 8px;
   padding: 20px; text-align: left; margin: 0;
+  background: var(--card); border-radius: var(--r);
 }
 .more-tile .i { width: 34px; height: 34px; color: var(--amber); }
 .more-tile b { font-size: 24px; font-weight: 800; }
@@ -221,7 +229,9 @@
 .rpd-target b { font-size: 48px; min-width: 120px; text-align: center; }
 .rpd-target .icon-btn { width: 64px; height: 64px; }
 .rpd-vent { display: flex; gap: 8px; flex-wrap: wrap; }
-.rpd-vent .chip { padding: 0 22px; }
+/* 5 chips at the old padding overflowed the dialog column and orphaned the
+   100% chip onto its own line. */
+.rpd-vent .chip { padding: 0 12px; min-height: 48px; font-size: 16px; }
 .rpd-adv { margin-top: 8px; }
 .rpd-note { font-size: 14px; font-weight: 700; color: var(--mute); }
 .rpd-lights { display: flex; flex-direction: column; gap: 4px; }
@@ -260,8 +270,9 @@
 .night-theme .ov-photo-night {
   display: grid; position: absolute; top: 0; right: 0; left: 0; bottom: 52px;
   place-items: center; align-content: center; gap: 10px;
-  padding: 0 24px; text-align: center;
-  font-size: 22px; font-weight: 800; color: var(--mute);
+  padding: 0 20px; text-align: center;
+  font-size: 18px; font-weight: 800; color: var(--mute);
 }
+.night-theme .ov-photo-night span { width: 100%; overflow-wrap: break-word; }
 .night-theme .ov-photo-night .i { width: 30px; height: 30px; color: var(--mute); }
 .night-theme .ov-photo-empty { color: #ff0000; }

@@ -16,9 +16,10 @@
     calendar: { icon: 'calendar', label: 'Calendar', sub: 'Family schedule' },
     lights: { icon: 'bulb', label: 'Lights', sub: 'Every room' },
     aircon: { icon: 'thermo', label: 'Aircon', sub: 'Both units, all zones' },
-    security: { icon: 'shield', label: 'Security', sub: 'Doors, garage, sensors' }
+    security: { icon: 'shield', label: 'Security', sub: 'Doors, garage, sensors' },
+    home: { icon: 'calendar', label: 'Today', sub: 'Clock, weather and mail' }
   };
-  var HOUSEHOLD = ['photos', 'music', 'cameras', 'watering', 'tasks', 'shopping', 'cellar'];
+  var HOUSEHOLD = ['photos', 'music', 'cameras', 'watering', 'tasks', 'shopping', 'cellar', 'home'];
   var BEDROOM = ['calendar', 'lights', 'aircon', 'security', 'cameras', 'watering', 'shopping', 'cellar', 'tasks'];
   App.register('more', {
     show: function (el) { V.el = el; paint(el); },
@@ -33,7 +34,9 @@
     el.innerHTML = '<div class="rms-head"><h1 class="serif">More</h1><span>' + (prof.kind === 'household' ? 'The rest of the household sections' : 'Everything else, close at hand') + '</span></div>' +
       '<div class="more-grid">' + ids.filter(function (id) { return hide.indexOf(id) < 0 && App.views[id]; }).map(function (id) {
         var t = TILES[id];
-        return '<button class="more-tile card" data-goview="' + id + '">' + App.icon(t.icon, 34) +
+        // NOTE: no .card class here - base.css `button.card { display:block }`
+        // outranks .more-tile's grid and concatenated title+subtitle.
+        return '<button class="more-tile" data-goview="' + id + '">' + App.icon(t.icon, 34) +
           '<b>' + t.label + '</b><span>' + t.sub + '</span></button>';
       }).join('') + '</div>';
     App.$$('[data-goview]', el).forEach(function (b) {

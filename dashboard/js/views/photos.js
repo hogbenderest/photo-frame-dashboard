@@ -105,4 +105,5 @@
     resume: function () { if (V.el) load(); },
     hide: function () { if (V.slides) V.slides.stop(); }
   });
+  App.on('ha-status', function (s) { if (s === 'live' && !HA.photos && App.current === 'photos') load(); });
 })();

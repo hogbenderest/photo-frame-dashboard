@@ -1,9 +1,11 @@
 /* Chores: 2x3 large person-summary cards (wall display readable at 10 ft).
    Tap a card to open a detail sheet with large checklist rows. */
 .chores-wrap { height: 100%; padding: var(--pad); display: flex; flex-direction: column; gap: 14px; }
-.ch-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; min-height: 0; }
-.ch-card { border: 2px solid var(--line); border-radius: var(--r); background: var(--card); padding: 18px 22px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; overflow: hidden; }
-.ch-card.is-done { border-color: var(--ok); background: rgba(0 163 108 / .08); }
+/* 4 columns: 6 people + the shared HIMACK card = 7 cards; the old 3x2 grid
+   sliced the 7th away. */
+.ch-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; min-height: 0; }
+.ch-card { border: 2px solid var(--line); border-radius: var(--r); background: var(--card); padding: 16px 20px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; overflow: hidden; }
+.ch-card.is-done { border-color: var(--ok); background: rgba(var(--ok-rgb) / .08); }
 .ch-card:active { background: var(--paper-2); }
 .ch-card-top { display: flex; align-items: center; gap: 14px; }
 .ch-card-top .avatar { flex: none; }

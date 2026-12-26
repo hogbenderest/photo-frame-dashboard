@@ -99,7 +99,7 @@
     var ini = initials().split(' + ');
     return '<button class="tile event" data-dialog="event">' +
       '<div class="tile-top"><span>' + App.icon('calendar', 18) + ' COMING UP</span>' + (ev && ev.start ? '<span class="event-time num">' + App.fmt.hour(ev.start) + '</span>' : '') + '</div>' +
-      '<h2 class="serif">' + (ev ? ev.title.replace(/\s+/g, '<br>') : 'A clear day<br>ahead.') + '</h2>' +
+      '<h2 class="serif">' + (ev ? esc(ev.title).replace(/\s+/g, '<br>') : 'A clear day<br>ahead.') + '</h2>' +
       '<div class="tile-bottom"><span>' + (ev ? esc(ev.loc || ' ') : 'Nothing scheduled') + '</span>' +
       (ev ? '<span class="avatar-pair">' + ini.map(function (i) { return '<b>' + esc(i) + '</b>'; }).join('') + '</span>' : '') + '</div>' +
       '</button>';
@@ -260,4 +260,5 @@
     }
   }
   App.on('ready', ensurePhotos);
+  App.on('ha-status', function (s) { if (s === 'live' && !HA.photos) ensurePhotos(); });
 })();

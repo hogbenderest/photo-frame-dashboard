@@ -42,7 +42,11 @@ public class AssetServer {
   }
 
   public void start() throws IOException {
-    server = new ServerSocket(port, 4, InetAddress.getByName("127.0.0.1"));
+    // Backlog 64: boot opens ~10 parallel connections (document, css, js,
+    // fonts, manifest, /ha.json) faster than the single-threaded handler
+    // accepts them; the old backlog of 4 let the kernel refuse the ha.json
+    // fetch, silently booting the frame into demo mode.
+    server = new ServerSocket(port, 64, InetAddress.getByName("127.0.0.1"));
     Thread t = new Thread(new Runnable() {
       public void run() { loop(); }
     }, "AssetServer");

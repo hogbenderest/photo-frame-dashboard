@@ -4,15 +4,22 @@ The live dashboard that runs on the Fangor 114K kiosk (see `docs/fangor-114k.md`
 Everything here is the "what and why" for this dashboard; the frame-takeover part of any second
 frame is generalized in `docs/frame-takeover-runbook.md`.
 
-## Current state (2026-10-17)
+## Current state (2026-12-26)
 
-- Deployed to the frame: the full 10-tab dashboard running on **demo data** (no `ha.json` yet).
-- Live HA verified reachable from the frame: `192.168.86.197 -> 192.168.86.109:8123 ESTABLISHED`
-  (plain HTTP over LAN; the frame cannot validate modern TLS, see fangor doc Session 4).
-- HA-side additions done: `script.retic_frame_test_zone` and `script.retic_frame_test_valve`
-  (fetched back and validated; 120 s hard cap = WaterCorp 2-minute testing allowance).
-- Not yet done (owner actions, see checklist): limited HA user + token, `ha.json`, six chores
-  to-do helpers, Google Calendar integration, CalDAV/iCloud, Google Photos sync.
+- Fleet of four live frames: `living` (192.168.86.197), `helen_ian` (.196), `alexa`
+  (.198), `study` (.195). Per-frame ha.json tokens live at
+  `~/.config/frame-ha/<name>.json` and are bundled per deploy
+  (`dashboard/kiosk/update-frame.sh <frame>`); `scripts/deploy-all-frames.sh` does the
+  full round with verification (run it from Terminal - macOS Local Network privacy
+  blocks adb from the OpenCode shell).
+- Full UI/UX review of all four frames (day + night) completed 2026-12-25 with the fix
+  pass following it: `docs/ui-review-2026-12-25.md` (findings, severity, evidence).
+- Known open items (owner actions): `todo.chore_definitions` and `todo.chores_himack`
+  do not exist in HA, so the Chores view shows the missing-definitions note and no
+  shared HIMACK card (create both as Local to-do list helpers, exact slugs above); the
+  frame-google-sync `ha_token` returns 401 on every mail POST, so
+  `sensor.frame_mail_unread` is missing - refresh the long-lived token in
+  `~/.config/frame-google-sync/config.json` and the hourly job recreates the sensor.
 
 ## Architecture
 
@@ -25,9 +32,10 @@ frame (Android 6 kiosk, untrusted: rootable)
   js/ha.js:
     WS  ws://192.168.86.109:8123/api/websocket   auth -> get_states -> subscribe_entities
     REST /api/services/* (control), /api/camera_proxy/* (stills, CORS *),
-         /api/calendars/* (agenda), /api/wine_cellar/wines (Cork Dork)
-    Photos: cross-origin <script> tag loads http://<ha>/local/frame-photos/frame-photos.js
-            (a JS manifest; JSON fetch would be CORS-blocked)
+         /api/calendars/* (agenda), /api/wine_cellar/wines (Cork Dork),
+         weather.get_forecasts (hourly forecast, 30-minute cache in HA.forecast)
+    Photos: media_source/browse_media over the WS (authenticated, signed per-file
+            URLs); the sync pipeline writes JPEGs into HA /media/frame-photos/<room>/
 ```
 
 Security model:

@@ -29,7 +29,8 @@
     if (HA.on(w.weatherRestriction)) bits.push('<span class="rz-bit is-warn">Weather restriction</span>');
     if (HA.state(w.heatBoost) === 'active') bits.push('<span class="rz-bit is-boost">Heat boost armed</span>');
     if (HA.on(w.pumpRunning)) bits.push('<span class="rz-bit is-run">Pump running</span>');
-    bits.push('<span class="rz-bit">Seasonal <b>' + HA.num(w.seasonalLevel) + '%</b></span>');
+    var season = HA.num(w.seasonalLevel);
+    bits.push('<span class="rz-bit">Seasonal <b>' + (season !== null ? season : '--') + '%</b></span>');
     return '<div class="rz-strip">' + bits.join('') + '</div>';
   }
 
@@ -105,7 +106,7 @@
       '<div class="rz-sheet-actions">' +
       '<button class="rz-act rz-test" data-sheet-run="' + n + '"' + (canRun ? '' : ' disabled') + '>' + App.icon('play', 22) + 'Hold to test run \u00B7 2 min cap</button>' +
       (running ? '<button class="rz-act rz-stop" data-sheet-stop="' + n + '">' + App.icon('x', 22) + 'Stop this zone</button>' : '') +
-      '<button class="rz-act" data-sheet-stopall>' + App.icon('x', 22) + 'Hold to stop all watering</button>' +
+      '<button class="rz-act rz-stop" data-sheet-stopall>' + App.icon('x', 22) + 'Hold to stop all watering</button>' +
       '</div>' +
       '<div class="rz-note">' + App.esc(C.watering.compliance) + '</div>' +
       '</div>',
@@ -132,6 +133,7 @@
   function testRun(n) {
     var z = C.watering.zones[n - 1];
     if (!z) return;
+    if (zoneRunning(z)) { App.toast('<b>' + App.esc(z.name) + '</b> is already running', { tone: 'error', icon: 'bolt' }); return; }
     if (!zoneEnabled(z)) { App.toast('<b>' + App.esc(z.name) + '</b> is disabled', { tone: 'error', icon: 'bolt' }); return; }
     var svc = z.kind === 'station' ? C.watering.actions.testZone : C.watering.actions.testValve;
     var vars = {};
@@ -196,17 +198,25 @@
     if (!a || a._bound) return; a._bound = true;
     a.addEventListener('pointerdown', function (e) {
       var stop = e.target.closest('[data-act="stop"]');
-      if (stop) App.hold(stop, 1600, {
-        enabled: function () { return true; },
-        done: function () { HA.callService(C.watering.actions.stopAll.service); },
-        cancel: function () {}
-      });
+      if (stop) {
+        if (stop._holdBound) return; // App.hold stacks listeners if re-bound per press
+        stop._holdBound = true;
+        App.hold(stop, 1600, {
+          enabled: function () { return true; },
+          done: function () { HA.callService(C.watering.actions.stopAll.service); },
+          cancel: function () {}
+        });
+      }
       var rain = e.target.closest('[data-act="rain"]');
-      if (rain) App.hold(rain, 1600, {
-        enabled: function () { return true; },
-        done: function () { HA.callService(C.watering.actions.rainDelay.service); },
-        cancel: function () {}
-      });
+      if (rain) {
+        if (rain._holdBound) return;
+        rain._holdBound = true;
+        App.hold(rain, 1600, {
+          enabled: function () { return true; },
+          done: function () { HA.callService(C.watering.actions.rainDelay.service); },
+          cancel: function () {}
+        });
+      }
     });
     a.addEventListener('click', function (e) {
       var ph = e.target.closest('[data-act="patiohold"]');
@@ -224,6 +234,8 @@
     holder.addEventListener('pointerdown', function (e) {
       var g = e.target.closest('.rz-pz');
       if (!g) return;
+      if (g._holdBound) return; // App.hold stacks listeners if re-bound per press
+      g._holdBound = true;
       App.hold(g, 1800, {
         enabled: function () { return true; },
         done: function () { testRun(+g.dataset.zone); },

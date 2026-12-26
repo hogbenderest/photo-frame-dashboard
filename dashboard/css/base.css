@@ -72,6 +72,24 @@ ul { margin: 0; padding: 0; list-style: none; }
 .set-row .num { font-size: 36px; font-weight: 800; min-width: 96px; text-align: right; }
 .set-note { color: var(--mute); font-weight: 700; line-height: 1.5; }
 
+/* Range inputs: the WebView's native range chrome is saturated blue with a
+   white thumb (grey at night), which made the brightness sliders the only
+   off-palette pixels in the night UI. Token-styled track + thumb instead. */
+input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 999px; background: var(--paper-2); border: 2px solid var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+input[type=range]:disabled::-webkit-slider-runnable-track { opacity: .4; }
+input[type=range]:disabled::-webkit-slider-thumb { background: var(--mute); }
+input[type=range]:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+/* Hold-to-confirm progress: App.hold writes --hold (ms) on the element and
+   .is-holding rides for the duration. A fill sweeps left-to-right so
+   "keep holding" is visible, not just a border tint. SVG groups cannot
+   carry pseudo-elements; the watering map keeps its fill change. */
+@keyframes holdfill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.is-holding { position: relative; }
+.is-holding:after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 100%; border-radius: inherit; background: rgba(var(--alert-rgb), .16); transform-origin: left center; transform: scaleX(0); animation: holdfill var(--hold, 1s) linear forwards; pointer-events: none; }
+
 /* ---------------------------------------------------------------- views */
 .views { position: relative; overflow: hidden; }
 .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: var(--pad); content-visibility: hidden; z-index: 0; }

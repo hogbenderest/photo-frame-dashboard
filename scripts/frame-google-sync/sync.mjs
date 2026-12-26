@@ -8,11 +8,10 @@
 // Data paths (security model, see docs/frame-dashboard.md):
 //   Mail   -> POST /api/states/sensor.frame_mail_unread on HA (authenticated;
 //             the frame reads it over its existing WebSocket subscription).
-//             NEVER write email metadata to www/ (/local/ is unauthenticated).
-//   Photos -> ~/ha-config/www/frame-photos/ (HA /local/, SMB mount) plus a
-//             JS manifest the frame loads via cross-origin <script>. Family
-//             photos on /local/ is accepted (they are on display anyway);
-//             every URL carries a ?v= cache-buster because /local/ caches hard.
+//   Photos -> ~/ha-media/frame-photos/ (HA /media via SMB), NOT www/. HA serves
+//             /media through the authenticated media_source API; the frame
+//             browses it over its WebSocket and plays signed URLs. Nothing
+//             personal is written to /local/, which is unauthenticated.
 //
 // Config: ~/.config/frame-google-sync/config.json (chmod 600, gitignored by
 // design - never inside this repo):
@@ -45,7 +44,8 @@ const exists = (p) => access(p).then(() => true, () => false);
 const DIR = path.join(homedir(), '.config', 'frame-google-sync');
 const CONFIG = path.join(DIR, 'config.json');
 const TOKENS = path.join(DIR, 'tokens.json');
-const WWW_PHOTOS = path.join(homedir(), 'ha-config', 'www', 'frame-photos');
+const MEDIA_ROOT = path.join(homedir(), 'ha-media');
+const MEDIA_PHOTOS = path.join(MEDIA_ROOT, 'frame-photos');
 const MAIL_SENSOR = 'sensor.frame_mail_unread';
 // Google closed the Photos Library API to personal (non-partner) apps on
 // 2025-03-31: photoslibrary.readonly 403s on albums.list/sharedAlbums.list
@@ -218,28 +218,20 @@ function perthDate(creationTime) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Perth', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(creationTime));
 }
 async function syncPhotosRoom(cfg, tok, needsReauth, folderName, room) {
-  // Per-room state + manifest. Living keeps the legacy un-suffixed paths so
-  // the deployed frame never breaks; other rooms use www/frame-photos/<room>/.
+  // Per-room state. Living keeps the legacy un-suffixed directory so the
+  // deployed frame never breaks; other rooms use frame-photos/<room>/.
   const suffix = room === 'living' ? '' : '/' + room;
-  const ROOM_DIR = WWW_PHOTOS + suffix;
-  const MANIFEST = path.join(ROOM_DIR, 'frame-photos.js');
+  const ROOM_DIR = MEDIA_PHOTOS + suffix;
   const STATE = path.join(DIR, 'state-' + room + '.json');
   await mkdir(ROOM_DIR, { recursive: true });
   const state = (await readJson(STATE)) || { synced: {} };   // driveFileId -> {file, date, place}
   if (needsReauth) {
-    if (await exists(MANIFEST)) {
-      const src = await readFile(MANIFEST, 'utf8');
-      await writeFile(MANIFEST, src.replace(/\);?\s*$/, '').replace('window.FRAME_PHOTOS = ', 'window.FRAME_PHOTOS_REAUTH = ') + '\nwindow.FRAME_PHOTOS = Object.assign({}, window.FRAME_PHOTOS_REAUTH, { needs_reauth: true });');
-    }
-    console.error('photos[' + room + ']: needs reauth; last manifest kept with needs_reauth flag');
+    console.error('photos[' + room + ']: needs reauth; existing files kept');
     return;
   }
   const folderId = await findFrameFolder(tok, folderName);
   if (!folderId) {
     console.error('photos[' + room + ']: no Drive folder named "' + folderName + '" (owned or shared with 2lawlerst@gmail.com). Create it and drop photos in.');
-    if (!await exists(MANIFEST)) {
-      await writeFile(MANIFEST, 'window.FRAME_PHOTOS = { photos: [], updated_at: ' + JSON.stringify(new Date().toISOString()) + ' };\n');
-    }
     return; // one missing room must not block the others
   }
   const images = await listFolderImages(tok, folderId);
@@ -249,10 +241,11 @@ async function syncPhotosRoom(cfg, tok, needsReauth, folderName, room) {
     const dl = await fetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media', { headers: { Authorization: 'Bearer ' + tok } });
     if (!dl.ok) continue; // individual failure: skip, next sync retries
     const buf = Buffer.from(await dl.arrayBuffer());
-    const file = f.id + '.jpg';
+    const date = perthDate(f.createdTime || f.modifiedTime || Date.now());
+    const file = date + '_' + f.id + '.jpg';
     await writeFile(path.join(ROOM_DIR, file), buf);
     try { execFileSync('sips', ['-s', 'format', 'jpeg', '-Z', String(cfg.photo_width || 1280), path.join(ROOM_DIR, file), '--out', path.join(ROOM_DIR, file)], { stdio: 'ignore' }); } catch { }
-    state.synced[f.id] = { file, date: perthDate(f.createdTime || f.modifiedTime || Date.now()), place: folderName };
+    state.synced[f.id] = { file, date, place: folderName };
     downloaded++;
   }
   const entries = Object.entries(state.synced);
@@ -265,14 +258,18 @@ async function syncPhotosRoom(cfg, tok, needsReauth, folderName, room) {
     }
   }
   await writeJson(STATE, state);
-  const photos = Object.values(state.synced).map(rec => ({ url: '/local/frame-photos' + suffix + '/' + rec.file, date: rec.date, place: rec.place }));
-  await writeFile(MANIFEST, 'window.FRAME_PHOTOS = ' + JSON.stringify({ photos, updated_at: new Date().toISOString() }) + ';\n');
-  console.log('photos[' + room + ']: ' + images.length + ' image(s) in "' + folderName + '", ' + downloaded + ' downloaded, ' + photos.length + ' in manifest');
+  console.log('photos[' + room + ']: ' + images.length + ' image(s) in "' + folderName + '", ' + downloaded + ' downloaded, ' + entries.length + ' tracked');
 }
 
 async function syncPhotos(cfg, tok, needsReauth) {
   // folders: { "Frame Photos": "living", "Frame Photos Alexa": "alexa", ... }
   // Missing folders log + skip; a legacy single-folder config still works.
+  const root = await stat(MEDIA_ROOT).catch(() => null);
+  const home = await stat(homedir());
+  if (!root || root.dev === home.dev) {
+    console.error('photos: media share not mounted at ' + MEDIA_ROOT + ' (run ~/mount-ha-media)');
+    return;
+  }
   const folders = cfg.folders || { [cfg.frame_folder || cfg.frame_album || 'Frame Photos']: 'living' };
   for (const [name, room] of Object.entries(folders)) {
     await syncPhotosRoom(cfg, tok, needsReauth, name, room);
@@ -299,17 +296,18 @@ async function status() {
   const tokens = await readJson(TOKENS);
   console.log('tokens: ' + (tokens ? 'present (access expires ' + (tokens.expires_at ? new Date(tokens.expires_at).toISOString() : '?') + ')' : 'NONE - run authorize'));
   const { stat: statFn } = await import('node:fs/promises');
-  const entries = await readdir(WWW_PHOTOS).catch(() => []);
+  const entries = await readdir(MEDIA_PHOTOS).catch(() => []);
   const rooms = [];
+  if (entries.some(e => e.endsWith('.jpg'))) rooms.push(null); // living root
   for (const e of entries) {
-    try { if ((await statFn(path.join(WWW_PHOTOS, e))).isDirectory()) rooms.push(e); } catch { }
+    try { if ((await statFn(path.join(MEDIA_PHOTOS, e))).isDirectory()) rooms.push(e); } catch { }
   }
   for (const room of rooms.length ? rooms : [null]) {
     const rn = room || 'living';
     const suffix = room ? '/' + room : '';
     const st = await readJson(path.join(DIR, 'state-' + rn + '.json'));
     let n = 0;
-    try { n = (await readdir(WWW_PHOTOS + suffix)).filter(f => f.endsWith('.jpg')).length; } catch { }
+    try { n = (await readdir(MEDIA_PHOTOS + suffix)).filter(f => f.endsWith('.jpg')).length; } catch { }
     console.log('photos[' + rn + ']: tracked ' + (st ? Object.keys(st.synced).length : 0) + ', jpg files ' + n);
   }
 }

@@ -29,16 +29,16 @@
 .nt-inner { position: absolute; left: 60px; right: 60px; bottom: 108px; display: flex; justify-content: space-between; align-items: flex-end; text-align: left; color: #b00000; }
 .nt-left { display: flex; flex-direction: column; gap: 14px; }
 .nt-time { font-size: 220px; line-height: .8; letter-spacing: -.04em; color: #ff0000; }
-.nt-date { font-family: var(--serif); font-size: 34px; color: #860000; }
+.nt-date { font-family: var(--serif); font-size: 34px; color: #c00000; }
 .nt-right { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; text-align: right; }
-.nt-line { font-size: 26px; display: flex; align-items: center; gap: 10px; color: #860000; }
+.nt-line { font-size: 26px; display: flex; align-items: center; gap: 10px; color: #b00000; }
 .nt-line b { color: #ff0000; }
-.nt-lock { font-size: 18px; display: flex; align-items: center; gap: 8px; color: #580000; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nt-lock { font-size: 18px; display: flex; align-items: center; gap: 8px; color: #b00000; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .nt-chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; background: rgba(88, 0, 0, .32); color: #ff0000; font-size: 17px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .nt-dim { position: absolute; right: 60px; bottom: 32px; display: flex; align-items: center; gap: 12px; }
-.nt-dimbtn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #580000; color: #ff0000; display: grid; place-items: center; background: rgba(88, 0, 0, .18); }
-.nt-dimbtn:active { background: rgba(88, 0, 0, .4); }
-.nt-dimlvl { font-size: 22px; color: #860000; min-width: 64px; text-align: center; }
+.nt-dimbtn { width: 64px; height: 64px; border-radius: 50%; border: 2px solid #700000; color: #ff0000; display: grid; place-items: center; background: rgba(112, 0, 0, .25); }
+.nt-dimbtn:active { background: rgba(112, 0, 0, .45); }
+.nt-dimlvl { font-size: 22px; color: #b00000; min-width: 64px; text-align: center; }
 
 /* Night quick-controls: FULL-BLEED panel inside #night (no backdrop, no
    floating card - the panel owns the screen, so background clock text can
@@ -51,7 +51,7 @@
 .nt-panel.is-open { display: flex; }
 
 .ntp-lights { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.ntp-empty { flex: 1; display: grid; place-items: center; color: #860000; font-size: 26px; font-weight: 700; }
+.ntp-empty { flex: 1; display: grid; place-items: center; color: #b00000; font-size: 26px; font-weight: 700; }
 
 .ntp-item { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #3c0000; background: rgba(0, 0, 0, .28); color: #ff0000; }
 .ntp-item:first-child { border-top: 0; }
@@ -66,7 +66,7 @@
 .ntp-item.is-on .ntp-ic { background: #140000; color: #ff0000; }
 
 .ntp-name { font-size: 34px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ntp-state { font-size: 22px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #860000; }
+.ntp-state { font-size: 22px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #b00000; }
 .ntp-item.is-on .ntp-state { color: #140000; opacity: .7; }
 
 /* Dim row lives INSIDE each brightness-capable card and renders ALWAYS
@@ -81,11 +81,11 @@
 
 .ntp-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 28px 24px; }
 .ntp-act { height: 68px; padding: 0 34px; border-radius: 16px; font-size: 24px; font-weight: 800; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
-.ntp-act--more { border: 2px solid #580000; background: transparent; color: #ff0000; }
+.ntp-act--more { border: 2px solid #700000; background: transparent; color: #ff0000; }
 .ntp-act--more:active { background: rgba(88, 0, 0, .45); }
 .ntp-act--done { border: 0; background: #ff0000; color: #140000; }
 .ntp-act--done:active { background: #cc0000; }
-.ntp-empty { padding: 40px; text-align: center; font-size: 26px; font-weight: 700; color: #860000; }
+.ntp-empty { padding: 40px; text-align: center; font-size: 26px; font-weight: 700; color: #b00000; }
 
 /* ---- night-theme pure-red overrides ----
    The user's rule is absolute: G=0, B=0 in night mode. The night clock

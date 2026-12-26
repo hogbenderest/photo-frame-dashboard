@@ -154,7 +154,9 @@
     var hm = himackCard();
     if (hm) cards.push(hm);
     V.el.innerHTML = '<div class="chores-wrap">' +
-      '<div class="ch-grid">' + cards.slice(0, 6).join('') + '</div>' +
+      // 6 people + the shared HIMACK card = 7 cards; the old 6-card cap
+      // silently dropped HIMACK from the 3x2 grid.
+      '<div class="ch-grid">' + cards.slice(0, 8).join('') + '</div>' +
       (hm ? '' : '') +
       definitionsNote() +
       '</div>';

@@ -1,4 +1,4 @@
-// Calendar: 14-day agenda across the configured HA calendars. v1 is an agenda
+// Calendar: 7-day agenda across the configured HA calendars. v1 is an agenda
 // (not a month grid): a wall display reads "what's coming", not "what's the
 // layout of June". Google Calendar appears here once the 2lawlerst@gmail.com
 // integration is configured in HA; until then the irrigation calendar shows.
@@ -8,7 +8,10 @@
 
   function load() {
     if (V.cache && Date.now() - V.at < 10 * 60000) return Promise.resolve(V.cache);
-    if (!HA.url) { V.cache = null; V.at = 0; return Promise.resolve([]); } // boot race, retry next show
+    // Boot race guard: never fetch before HA.url exists. Demo mode has no
+    // HA.url but DOES have canned calendarEvents - let it through (the old
+    // guard left the demo calendar permanently empty).
+    if (!HA.url && HA.status !== 'demo') { V.cache = null; V.at = 0; return Promise.resolve([]); }
     var start = new Date(App.now()); start.setHours(0, 0, 0, 0);
     var end = App.addDays(start, C.calendar.days);
     return Promise.all(C.calendar.entities.map(function (cal) {
@@ -19,7 +22,7 @@
             var ed = e.end && (e.end.dateTime || e.end.date);
             return {
               cal: cal.name, color: cal.color, title: e.summary || '(untitled)',
-              start: sd ? new Date(sd) : null, end: ed ? new Date(ed) : null,
+              start: App.parseCalDate(sd), end: App.parseCalDate(ed),
               allDay: !!(e.start && e.start.date), loc: e.location || '', desc: e.description || ''
             };
           });
@@ -28,6 +31,7 @@
       var flat = [];
       all.forEach(function (l) { flat = flat.concat(l); });
       flat.sort(function (a, b) { return (a.start || 0) - (b.start || 0); });
+      flat.forEach(function (e, i) { e._id = i; }); // stable click key, never the raw title
       V.cache = flat;
       V.at = Date.now() - (flat.length ? 0 : 9 * 60000); // empty results cache 60s only
       return flat;
@@ -37,14 +41,14 @@
   function dayCard(day, events, idx) {
     var isToday = App.sameDay(day, App.now());
     var dayEv = events.filter(function (e) { return e.start && App.sameDay(e.start, day); });
-    return '<div class="cal-day' + (isToday ? ' is-today' : '') + (idx > 6 ? ' cal-day--wk2' : '') + '" data-day="' + day.toISOString() + '">' +
+    return '<div class="cal-day' + (isToday ? ' is-today' : '') + '" data-day="' + day.toISOString() + '">' +
       '<div class="cal-day-head"><span class="cal-day-dow">' + App.fmt.dayShort(day) + '</span>' +
       '<b class="num">' + day.getDate() + '</b><span class="cal-day-mon">' + App.fmt.monthShort(day) + '</span></div>' +
       '<div class="cal-day-list">' + (dayEv.length ? dayEv.map(function (e) {
-        return '<button class="cal-ev' + (e.allDay ? ' is-allday' : '') + '" data-ev="' + e.title.replace(/"/g, '') + '|' + (e.start ? e.start.getTime() : '') + '" style="--c:' + e.color + '">' +
+        return '<button class="cal-ev' + (e.allDay ? ' is-allday' : '') + '" data-ev="' + e._id + '" style="--c:' + e.color + '">' +
           (e.allDay ? '<span class="cal-ev-t">All day</span>' : '<span class="cal-ev-t num">' + App.fmt.time(e.start, false) + '</span>') +
           '<span class="cal-ev-n">' + App.esc(e.title) + '</span><i class="cal-ev-dot"></i></button>';
-      }).join('') : '<span class="cal-free">-</span>') + '</div></div>';
+      }).join('') : '<span class="cal-free">\u00B7</span>') + '</div></div>';
   }
 
   function paint(events) {
@@ -63,8 +67,7 @@
       V.el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-ev]');
       if (!b) return;
-      var parts = b.dataset.ev.split('|');
-      var ev = (V.cache || []).filter(function (x) { return x.title === parts[0] && x.start && String(x.start.getTime()) === parts[1]; })[0];
+      var ev = (V.cache || []).filter(function (x) { return x._id === +b.dataset.ev; })[0];
       if (!ev) return;
       App.sheet(
         '<div class="cal-detail">' +

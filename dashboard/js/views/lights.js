@@ -62,7 +62,10 @@
       var t = e.target.closest('[data-light]');
       if (!t) return;
       var l = lightOf(t.dataset.light);
-      if (l && l.brightness && !HA.unavailable(l.id)) App.hold(t, 900, {
+      if (!l || !l.brightness || HA.unavailable(l.id)) return;
+      if (t._holdBound) return; // App.hold stacks listeners if re-bound per press
+      t._holdBound = true;
+      App.hold(t, 900, {
         enabled: function () { return true; },
         done: function () { brightSheet(l); },
         cancel: function () {}
@@ -81,10 +84,17 @@
   }
 
   function alloff(areaId) {
-    var ids = [];
-    C.lights.areas.forEach(function (a) { a.lights.forEach(function (l) { ids.push(l.id); }); });
-    HA.callService('light.turn_off', { entity_id: ids }).catch(function () {
-      App.toast('Couldn\u2019t turn lights off', { tone: 'error', icon: 'bolt' });
+    // Domain-correct: light.turn_off does not act on switch.* entity ids,
+    // so a single call would leave the smart-plug lamps on. Split the list.
+    var byDomain = {};
+    C.lights.areas.forEach(function (a) { a.lights.forEach(function (l) {
+      var d = l.id.split('.')[0];
+      (byDomain[d] = byDomain[d] || []).push(l.id);
+    }); });
+    Object.keys(byDomain).forEach(function (d) {
+      HA.callService(d + '.turn_off', { entity_id: byDomain[d] }).catch(function () {
+        App.toast('Couldn\u2019t turn lights off', { tone: 'error', icon: 'bolt' });
+      });
     });
   }
 

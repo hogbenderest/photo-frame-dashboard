@@ -175,27 +175,67 @@
     return rest('/api/calendars/' + entityId + '?start=' + encodeURIComponent(startISO) + '&end=' + encodeURIComponent(endISO));
   };
 
-  // Photos manifest: the sync writes a JS file (window.FRAME_PHOTOS) because a
-  // cross-origin <script> loads without CORS where a fetch() of JSON would not.
+  // ------------------------------------------------------------ hourly forecast
+  // HA removed the `forecast` attribute from weather entity states (it moved
+  // to the weather.get_forecasts action), so the hourly strip, hi/lo and the
+  // forecast dialog read this cache instead. The attribute stays as the
+  // demo-mode fallback. 30-minute cadence, same as the old attribute refresh.
+  HA.forecast = null;
+  var forecastAt = 0;
+  HA.loadForecast = function () {
+    if (HA.status === 'demo') { HA.forecast = null; return Promise.resolve(null); }
+    if (!HA.url || HA.status !== 'live') return Promise.resolve(null);
+    if (HA.forecast && Date.now() - forecastAt < 30 * 60000) return Promise.resolve(HA.forecast);
+    function grab(j) {
+      var body = (j && (j.service_response || j)) || {};
+      var r = body[C.today.weatherHourly] || (body[Object.keys(body)[0]]);
+      HA.forecast = (r && r.forecast && r.forecast.length) ? r.forecast : null;
+      forecastAt = Date.now();
+      if (HA.forecast) App.emit('data');
+      return HA.forecast;
+    }
+    // HA renamed the service field from `type` to `forecast_type` across
+    // versions; try the older name first, fall back to the newer one.
+    return rest('/api/services/weather/get_forecasts?return_response', { body: { entity_id: C.today.weatherHourly, type: 'hourly' } })
+      .then(grab)
+      .catch(function () {
+        return rest('/api/services/weather/get_forecasts?return_response', { body: { entity_id: C.today.weatherHourly, forecast_type: 'hourly' } })
+          .then(grab).catch(function () { return null; });
+      });
+  };
+
+  // Photos: HA's media_source is authenticated, so the frame browses the
+  // /media/frame-photos/<room> directory over its existing WebSocket and plays
+  // signed per-file URLs. Nothing personal is served from /local/.
   // ---------------------------------------------------------------- photos
-  // The manifest path is PROFILE-DRIVEN (per-frame Drive folder): living keeps
-  // the legacy un-prefixed path; every other frame uses /<room>/. Resolved at
-  // call time so it is always correct after ha.json lands (loadPhotos can only
-  // succeed after HA.url exists, which is set in the same resolve step).
   HA.loadPhotos = function () {
     if (HA.status === 'demo') { HA.photos = window.DEMO_PAYLOADS.photos; return Promise.resolve(HA.photos); }
-    if (!HA.url) return Promise.resolve(null); // no connection yet: skip the <script> probe
-    var manifest = (C.profile && C.profile().photosManifest) || C.photos.manifestPath;
-    return new Promise(function (resolve) {
-      var s = document.createElement('script');
-      var done = false;
-      function finish(v) { if (!done) { done = true; HA.photos = v; resolve(v); } }
-      s.src = HA.url + manifest + '?v=' + Date.now();
-      s.onload = function () { finish(window.FRAME_PHOTOS || null); };
-      s.onerror = function () { finish(null); };
-      setTimeout(function () { finish(HA.photos || null); }, 4000);
-      document.head.appendChild(s);
-    });
+    if (!HA.url || HA.status !== 'live' || !HA.ws || HA.ws.readyState !== 1) return Promise.resolve(null);
+    var base = (C.photos && C.photos.source) || 'media-source://media_source/media/frame-photos';
+    var suffix = (!C.frameId || C.frameId === 'living') ? '' : '/' + C.frameId;
+    var source = base + suffix;
+    return HA.callWS('media_source/browse_media', { media_content_id: source }).then(function (res) {
+      var kids = (res && res.children) || [];
+      var imgs = kids.filter(function (c) {
+        return c && (c.media_class === 'image' || /\.(jpe?g|png)$/i.test(c.title || ''));
+      });
+      return Promise.all(imgs.slice(0, 200).map(function (c) {
+        return HA.callWS('media_source/resolve_media', { media_content_id: c.media_content_id, expires: 604800 })
+          .then(function (r) {
+            var url = r && r.url;
+            if (url && url.charAt(0) === '/') url = HA.url + url;
+            var name = c.title || '';
+            var date = /^\d{4}-\d{2}-\d{2}/.test(name) ? name.slice(0, 10) : new Date().toISOString().slice(0, 10);
+            var prof = C.profile && C.profile();
+            return { url: url, date: date, place: (prof && prof.name) || '' };
+          })
+          .catch(function () { return null; });
+      }));
+    }).then(function (list) {
+      var photos = list.filter(Boolean);
+      HA.photos = photos.length ? { photos: photos, updated_at: new Date().toISOString() } : null;
+      return HA.photos;
+    }).catch(function () { return null; });
   };
 
   // ------------------------------------------------------------ websocket
@@ -264,6 +304,7 @@
         App.emit('data');
         send({ type: 'subscribe_entities', entity_ids: Object.keys(want) });
         watchTakeovers();
+        HA.loadForecast();
         return;
       }
       if (m.type === 'event' && m.event && (m.event.a || m.event.c)) {
@@ -351,6 +392,9 @@
     }
   }, 10000);
 
+  // Refresh the hourly forecast cache every 30 minutes while live.
+  setInterval(function () { if (HA.status === 'live') HA.loadForecast(); }, 30 * 60000);
+
   // ------------------------------------------------------------ drift heal (REST safety net)
   // 2026-10-26 incident: a compact diff updated sun.sun's last_changed but
   // the state never flipped on-frame - the frame kept day colours at 22:10
@@ -399,10 +443,20 @@
     var q = new URLSearchParams(location.search);
     var demo = q.has('demo');
     if (demo) return bootDemo();
-    fetch('/ha.json').then(function (r) {
-      if (!r.ok) throw new Error('no ha.json');
-      return r.json();
-    }).then(function (cfg) {
+    // The loopback AssetServer is single-threaded with a small accept backlog,
+    // and first boot fires many parallel resource requests; the /ha.json
+    // fetch can get refused in that crowd, which silently dropped the frame
+    // into demo mode. Retry a few times before giving up.
+    function fetchHaJson(tries) {
+      return fetch('/ha.json').then(function (r) {
+        if (!r.ok) throw new Error('ha.json HTTP ' + r.status);
+        return r.json();
+      }).catch(function (e) {
+        if (tries > 0) return new Promise(function (res) { setTimeout(function () { res(fetchHaJson(tries - 1)); }, 1000); });
+        throw e;
+      });
+    }
+    fetchHaJson(3).then(function (cfg) {
       if (!cfg || !cfg.url || !cfg.token) return bootDemo();
       HA.url = cfg.url.replace(/\/$/, '');
       HA.token = cfg.token;
@@ -424,7 +478,12 @@
         App.go(prof.landing);
       }
       connect();
-    }).catch(function () { bootDemo(); });
+    }).catch(function (e) {
+      // Never silent: a boot failure here used to look like "frame runs demo
+      // for no reason" (a handler crash inside connect() landed here).
+      console.error('ha.json boot failed:', e);
+      bootDemo();
+    });
 
     function bootDemo() {
       var D = window.DEMO_STATES;

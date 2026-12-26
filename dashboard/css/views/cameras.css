@@ -3,7 +3,10 @@
 .cam-tile { position: relative; border-radius: var(--r); border: 2px solid var(--line); background: var(--ink); overflow: hidden; cursor: pointer; }
 .cam-img { position: absolute; inset: 0 0 52px 0; background: #111; }
 .cam-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cam-img img.is-broken { opacity: .3; }
+/* Failed fetches add .is-broken to the CONTAINER (cameras.js), so target it:
+   dim the frame and say why, instead of an unexplained black tile. */
+.cam-img.is-broken img { opacity: .2; }
+.cam-img.is-broken:after { content: 'Offline'; position: absolute; top: 0; right: 0; left: 0; bottom: 52px; display: grid; place-items: center; color: var(--mute); font-size: var(--fs-label); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .cam-demo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #555; }
 .cam-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; padding: 8px 14px; background: rgba(17 17 17 / .85); color: #fff; display: flex; align-items: center; gap: 10px; }
 .night-theme .cam-bar { background: rgba(26 0 0 / .85); color: #ff0000; }
@@ -12,7 +15,10 @@
 .cam-chip { font-size: var(--fs-min); font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255 255 255 / .18); white-space: nowrap; }
 .cam-chip.is-on { background: var(--alert); }
 .cam-tap { position: absolute; top: 10px; right: 14px; font-size: var(--fs-min); font-weight: 700; color: rgba(255 255 255 / .55); letter-spacing: .06em; text-transform: uppercase; }
-.sheet--cam .sheet { width: 1040px; max-width: 96vw; }
+/* App.sheet puts sheet--cam ON the .sheet element, so the old descendant
+   selector never matched and the enlarged camera stayed 620px wide. */
+.sheet.sheet--cam { width: 1040px; max-width: 96vw; }
+.cam-big-head .cam-chips { flex-wrap: wrap; }
 .cam-big { display: flex; flex-direction: column; gap: 10px; }
 .cam-big-name { font-size: var(--fs-l); }
 .cam-big-img { width: 100%; height: 520px; background: #111; border-radius: var(--r-s); overflow: hidden; }

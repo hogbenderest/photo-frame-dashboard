@@ -313,31 +313,31 @@
     // render every listed room's controls on a single Room page - no tabs.
     profiles: {
       // Profiles: kind drives the composition ('household' = spec'd Living
-      // Room Overview shell per docs/living-room-layout.md; 'bedroom' = the
+      // Room Overview shell per docs/frame-dashboard.md; 'bedroom' = the
       // finalised bedside composition). nav = bottom-nav view ids in order.
       // design = default theme on reset; the per-device user pick lives in
       // localStorage (hq-design) and wins over this.
       living:    { kind: 'household', name: 'Living Room', landing: 'overview', design: 'studio',
                    nav: ['overview', 'rooms', 'calendar', 'lights', 'aircon', 'security', 'more'],
-                   rooms: ['patio', 'frontlounge', 'family', 'kitchen', 'dining', 'theatre'], photosManifest: '/local/frame-photos/frame-photos.js', nightMode: true },
+                   rooms: ['patio', 'frontlounge', 'family', 'kitchen', 'dining', 'theatre'], nightMode: true },
       helen_ian: { kind: 'bedroom', name: 'Helen + Ian', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['helen_ian'], photosManifest: '/local/frame-photos/helen_ian/frame-photos.js', nightMode: true, hideTabs: ['tasks'] },
+                   rooms: ['helen_ian'], nightMode: true, hideTabs: ['tasks'] },
       alexa:     { kind: 'bedroom', name: 'Alexa', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['alexa'], photosManifest: '/local/frame-photos/alexa/frame-photos.js', nightMode: true },
+                   rooms: ['alexa'], nightMode: true },
       kyle:      { kind: 'bedroom', name: 'Kyle', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['kyle'], photosManifest: '/local/frame-photos/kyle/frame-photos.js' },
+                   rooms: ['kyle'] },
       marcus:    { kind: 'bedroom', name: 'Marcus', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['marcus'], photosManifest: '/local/frame-photos/marcus/frame-photos.js' },
+                   rooms: ['marcus'] },
       connor:    { kind: 'bedroom', name: 'Connor', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['connor'], photosManifest: '/local/frame-photos/connor/frame-photos.js' },
+                   rooms: ['connor'] },
       study:     { kind: 'bedroom', name: 'Study', landing: 'bedroom', design: 'studio',
                    nav: ['bedroom', 'home', 'photos', 'music', 'more'],
-                   rooms: ['study', 'upstairs'], photosManifest: '/local/frame-photos/study/frame-photos.js', nightMode: true }
+                   rooms: ['study', 'upstairs'], nightMode: true }
     },
     rooms: {
       patio:     { name: 'Patio', kind: 'patio' },
@@ -394,9 +394,10 @@
     },
 
     photos: {
-      // The sync pipeline writes into HA's www/frame-photos/ and emits a JS
-      // manifest (a <script> tag loads cross-origin without CORS, unlike JSON).
-      manifestPath: '/local/frame-photos/frame-photos.js',
+      // The sync pipeline writes JPEGs into HA's /media/frame-photos/<room>/.
+      // The frame browses that directory through the authenticated media_source
+      // WebSocket API and plays signed URLs; nothing personal is under /local/.
+      source: 'media-source://media_source/media/frame-photos',
       fallbackNote: 'Photos appear once the Google Photos sync pipeline is configured (see docs/frame-dashboard.md).'
     },
 

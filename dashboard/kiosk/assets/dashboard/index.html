@@ -4,28 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=1280, initial-scale=1, user-scalable=no">
   <meta name="theme-color" content="#f4f0e7">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' http: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: http: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http: https: ws: wss:; media-src 'self' blob: http: https:; object-src 'none'; base-uri 'self'">
   <title>Home HQ</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap">
-  <script>
-    // Resolve the design concept before first paint to avoid a theme flash.
-    // Precedence: user pick (localStorage) > ?design= (dev) > profile default
-    // (applied by JS once ha.json lands) > studio.
-    (function () {
-      try {
-        var d = localStorage.getItem('hq-design');
-        var q = new URLSearchParams(location.search).get('design');
-        if (q && /^(aurora|gallery|studio)$/.test(q)) d = q;
-        if (d && /^(aurora|gallery|studio)$/.test(d)) document.documentElement.dataset.design = d;
-      } catch (e) { }
-    })();
-  </script>
+  <script src="js/theme-boot.js"></script>
   <!-- night.css LAST: :root.night-theme must beat :root[data-design] by order -->
-  <script type="module" crossorigin src="/assets/index-B7IbCuQl.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CKcQlZG9.css">
+  <script type="module" crossorigin src="/assets/index-B3u5Z_My.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BIzpN8p0.css">
 </head>
 <body>
   <div class="stage" id="stage" data-mode="day">
@@ -53,7 +42,6 @@
       <section class="view" id="view-cameras" data-view="cameras"></section>
       <section class="view" id="view-watering" data-view="watering"></section>
       <section class="view" id="view-aircon" data-view="aircon"></section>
-      <section class="view" id="view-room" data-view="room"></section>
       <section class="view" id="view-cellar" data-view="cellar"></section>
       <div class="banners" id="banners"></div>
     </main>

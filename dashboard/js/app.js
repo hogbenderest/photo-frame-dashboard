@@ -10,7 +10,14 @@
   // ------------------------------------------------------------ events
   var handlers = {};
   App.on = function (e, fn) { (handlers[e] = handlers[e] || []).push(fn); };
-  App.emit = function (e, a) { (handlers[e] || []).forEach(function (fn) { fn(a); }); };
+  // One throwing handler must never kill the rest (a weatherNow crash inside
+  // paintShellHead once cascaded through 'ha-status' into connect() and
+  // silently booted a frame into demo mode). Log and keep going.
+  App.emit = function (e, a) {
+    (handlers[e] || []).forEach(function (fn) {
+      try { fn(a); } catch (err) { try { console.error('handler error on ' + e + ':', err); } catch (e2) {} }
+    });
+  };
 
   // ------------------------------------------------------------ time
   var offset = 0;
@@ -30,7 +37,7 @@
 
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Nov', 'Dec'];
+  var MON_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
   App.fmt = {
     time: function (d, ampm) {
       var h = d.getHours(), m = d.getMinutes();
@@ -93,9 +100,22 @@
   var LABEL = { sun: 'Sunny', moon: 'Clear', partly: 'Partly cloudy', cloud: 'Overcast', rain: 'Rain' };
   function condIcon(cond) { return COND[cond] || 'cloud'; }
   App.condIcon = condIcon;
+  // Calendar dates: HA sends all-day events as date-only strings ("YYYY-MM-DD"),
+  // which Date() parses as UTC midnight and renders as 8 AM in Perth. Parse
+  // them as local midnight instead; timed events keep their ISO datetime.
+  App.parseCalDate = function (sd) {
+    if (sd && /^\d{4}-\d{2}-\d{2}$/.test(sd)) {
+      var p = sd.split('-');
+      return new Date(+p[0], +p[1] - 1, +p[2]);
+    }
+    return sd ? new Date(sd) : null;
+  };
   App.hourly = function (count) {
     var HA = window.HA, C = window.HACONFIG;
-    var f = HA.attr(C.today.weatherHourly, 'forecast') || [];
+    // HA no longer exposes `forecast` on the weather entity state; ha.js
+    // fetches it via the weather.get_forecasts service into HA.forecast.
+    // The attribute remains as the demo-mode fallback.
+    var f = (HA.forecast && HA.forecast.length ? HA.forecast : (HA.attr(C.today.weatherHourly, 'forecast') || []));
     var out = [], now = App.now();
     for (var i = 0; i < count && i < f.length; i++) {
       var dt = new Date(f[i].datetime || f[i].dt_iso || Date.now());
@@ -116,7 +136,11 @@
     var rainAt = -1;
     for (var i = 0; i < hours.length; i++) if (hours[i].p >= 50) { rainAt = hours[i].h; break; }
     var summary, advice;
-    if (rainAt === hours[0] && hours[0]) { summary = 'Rain around now'; advice = 'Umbrella weather'; }
+    // hours can be EMPTY on a live boot (no forecast attribute until the
+    // first get_forecasts lands): never index it unguarded - the crash used
+    // to bubble up through paintShellHead -> connect() -> HA.init's catch
+    // and silently boot the frame into demo mode.
+    if (hours.length && rainAt === hours[0].h) { summary = 'Rain around now'; advice = 'Umbrella weather'; }
     else if (rainAt > -1) { summary = 'Rain from ' + ((rainAt % 12 || 12) + (rainAt >= 12 ? ' PM' : ' AM')); advice = 'Grab a rain jacket'; }
     else { summary = temp < 15 ? 'Cool and clear' : 'Dry all day'; advice = temp < 15 ? 'Jacket weather' : 'Light layers'; }
     return { temp: Math.round(temp), cond: condIcon(cond), label: LABEL[condIcon(cond)] || 'Weather', hi: hi, lo: lo, summary: summary, advice: advice };
@@ -492,7 +516,6 @@
     security: { icon: 'shield', label: 'Security' },
     more: { icon: 'sliders', label: 'More' },
     bedroom: { icon: 'heart', label: 'My room' },
-    room: { icon: 'heart', label: 'Room' },
     home: { icon: 'calendar', label: 'Today' },
     photos: { icon: 'photo', label: 'Photos' },
     music: { icon: 'music', label: 'Music' }

@@ -35,7 +35,7 @@
 .rz-soilcard { flex: 1; padding: 14px 18px; border-radius: var(--r); border: 2px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
 .rz-soil { display: flex; flex-direction: column; gap: 7px; }
 .rz-meter { display: grid; grid-template-columns: 130px 1fr 52px; align-items: center; gap: 8px; }
-.rz-meter-name { font-size: var(--fs-min); font-weight: 700; color: var(--ink-2); }
+.rz-meter-name { font-size: var(--fs-min); font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rz-meter-bar { position: relative; height: 12px; border-radius: 999px; background: rgba(var(--ink-rgb), .08); overflow: hidden; }
 .rz-meter-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--ok); border-radius: 999px; }
 .rz-meter.is-low .rz-meter-bar::after { background: var(--alert); }

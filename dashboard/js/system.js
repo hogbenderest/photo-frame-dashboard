@@ -213,7 +213,9 @@
 
   App.on('ready', function () {
     $('#demo').addEventListener('click', demoClick);
-    App.hold($('#headClock'), 700, { done: App.openDemo });
+    // 2 s hold: the old 700 ms opened the demo drawer (fake clock, alert
+    // simulation) far too easily on a family wall panel.
+    App.hold($('#headClock'), 2000, { done: App.openDemo });
     document.addEventListener('keydown', function (e) {
       if (e.target.tagName === 'INPUT') return;
       var k = e.key.toLowerCase();

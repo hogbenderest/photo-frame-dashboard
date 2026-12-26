@@ -1,6 +1,6 @@
 /* Security: large status hero + active alerts (10 ft readable). */
 .sec-wrap { height: 100%; padding: var(--pad); display: flex; flex-direction: column; gap: 14px; }
-.sec-hero { flex: none; border-radius: var(--r); border: 3px solid var(--ok); background: rgba(0 163 108 / .08); padding: 20px 32px; display: flex; align-items: center; gap: 18px; }
+.sec-hero { flex: none; border-radius: var(--r); border: 3px solid var(--ok); background: rgba(var(--ok-rgb) / .08); padding: 20px 32px; display: flex; align-items: center; gap: 18px; }
 .sec-hero.is-alert { border-color: var(--alert); background: rgba(var(--alert-rgb), .08); }
 .sec-hero-icon { color: var(--ok); }
 .sec-hero.is-alert .sec-hero-icon { color: var(--alert); }
@@ -11,7 +11,11 @@
 .sec-chip { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); font-size: var(--fs-body); font-weight: 800; cursor: pointer; }
 .sec-chip.is-active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .sec-chip.is-holding { border-color: var(--alert); }
+/* Scroll cue: scrollbars are hidden app-wide, so the 9-row sensor list used to
+   clip silently behind the nav. A thin themed thumb says "more below". */
 .sec-alerts { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.sec-alerts::-webkit-scrollbar { width: 8px; }
+.sec-alerts::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
 .sec-alert-row { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-radius: var(--r-s); border: 2px solid var(--line); background: var(--card); font-size: var(--fs-body); font-weight: 700; cursor: pointer; text-align: left; min-height: 52px; }
 .sec-alert-row .i { color: var(--mute); flex: none; }
 .sec-alert-row b { font-weight: 800; }
@@ -23,7 +27,8 @@
 .sec-row .i { color: var(--mute); flex: none; }
 .sec-row b { font-weight: 800; }
 .sec-gdo { display: flex; gap: 10px; margin-left: auto; }
-.sec-gdo .pill { border: 2px solid var(--line); border-radius: 999px; padding: 8px 18px; font-size: var(--fs-min); font-weight: 800; background: var(--paper); cursor: pointer; }
+/* Garage door controls: safety-relevant, keep them comfortably tappable. */
+.sec-gdo .pill { border: 2px solid var(--line); border-radius: 999px; padding: 10px 22px; min-height: 48px; font-size: var(--fs-min); font-weight: 800; background: var(--paper); cursor: pointer; }
 .sec-gdo .pill:disabled { opacity: .35; }
 .sec-gdo .pill.is-holding { border-color: var(--alert); }
 .sec-note { font-size: var(--fs-min); color: var(--mute); font-weight: 700; }

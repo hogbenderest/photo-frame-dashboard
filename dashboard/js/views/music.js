@@ -26,6 +26,13 @@
     var saved = null;
     try { saved = localStorage.getItem('music-speaker'); } catch (e) {}
     if (!saved || !byId(saved)) saved = C.music.defaultSpeaker;
+    // A dead default (e.g. Sonos Move off its charger) made the whole view
+    // open in an error state. Fall back to the first reachable speaker for
+    // this session WITHOUT overwriting the saved pick.
+    if (HA.unavailable(saved)) {
+      var alt = C.music.speakers.filter(function (s) { return !HA.unavailable(s.id); })[0];
+      if (alt) return alt.id;
+    }
     return saved;
   }
 
@@ -125,7 +132,7 @@
         '<small>Tap a playlist to start it on ' + App.esc(name) + '.</small></div>';
     } else {
       body = '<div class="mu-np">' +
-        '<div class="mu-art">' + (art ? '<img src="' + App.esc(art) + '" alt="" onerror="this.style.display=\'none\'">' : App.icon('music', 44)) + '</div>' +
+        '<div class="mu-art">' + (art ? '<img src="' + App.esc(art) + '" alt="">' : App.icon('music', 44)) + '</div>' +
         '<div class="mu-np-text">' +
         '<div class="mu-np-title serif">' + App.esc(title) + '</div>' +
         (artist ? '<div class="mu-np-artist">' + App.esc(artist) + '</div>' : '') +
@@ -164,15 +171,13 @@
     var pr = presets();
     var tilesHtml;
     if (pr === null) {
-      tilesHtml = '<div class="mu-empty">' + App.icon('music', 44) + '<div class="serif">Presets not set up</div>' +
-        '<small>Create a <b>Music Presets</b> to-do list helper in HA (Settings \u203A Devices &amp; Services \u203A Helpers). ' +
-        'Rows look like <b>Name | spotify:playlist:ID</b>.</small></div>';
+      tilesHtml = '<div class="mu-empty">' + App.icon('music', 44) + '<div class="serif">No playlists yet</div>' +
+        '<small>Playlists are managed in the Home Assistant app, under <b>Music Presets</b>.</small></div>';
     } else if (pr.loading) {
       tilesHtml = '<div class="mu-empty"><div class="serif">Loading\u2026</div></div>';
     } else if (!pr.tiles.length) {
       tilesHtml = '<div class="mu-empty">' + App.icon('music', 44) + '<div class="serif">No playlists yet</div>' +
-        '<small>Add rows to the <b>Music Presets</b> list from any phone: <b>Name | spotify:playlist:ID</b>. ' +
-        'Tick a row there to hide it here.</small></div>';
+        '<small>Playlists are added from the Home Assistant app, under <b>Music Presets</b>.</small></div>';
     } else {
       tilesHtml = '<div class="mu-grid">' + pr.tiles.map(tile).join('') + '</div>';
       if (pr.bad || pr.hidden) {
@@ -185,12 +190,14 @@
     return '<div class="mu-top"><span class="label">Speaker</span><div class="mu-chips">' + C.music.speakers.map(speakerChip).join('') + '</div></div>' +
       '<div class="mu-main">' + hero() +
       '<div class="mu-presets"><span class="label">Playlists</span>' + tilesHtml +
-      '<div class="mu-note mu-note--fixed">Tap a playlist to play it from the top; pause and resume with the transport buttons. Playlists are the <b>Music Presets</b> list in the HA app: add <b>Name | spotify:playlist:ID</b> rows to change them.</div>' +
+      '<div class="mu-note mu-note--fixed">Tap a playlist to play it from the top. Pause, skip and volume live on the buttons. Playlists are managed in the Home Assistant app.</div>' +
       '</div></div>';
   }
 
   function paint() {
     V.el.innerHTML = '<div class="music-wrap">' + body() + '</div>';
+    var artImg = V.el.querySelector('.mu-art img');
+    if (artImg) artImg.addEventListener('error', function () { artImg.style.display = 'none'; });
     V.sig = sig();
     bind();
   }

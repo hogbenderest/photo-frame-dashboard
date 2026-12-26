@@ -198,6 +198,8 @@
 #view-home .agenda-row .i { width: 18px; height: 18px; }
 #view-home .agenda-row--link { color: var(--amber); font-weight: 800; font-size: 16px; padding: 18px 0 0; border-bottom: 0; }
 #view-home .today-side { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-height: 0; }
+#view-home .weather-copy strong { display: block; }
+#view-home .weather-copy > span { display: block; margin-top: 4px; opacity: .75; }
 #view-home .task-card { background: var(--amber); color: var(--c-ink); display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
 #view-home .task-card > span { font-size: 13px; font-weight: 700; letter-spacing: .1em; }
 #view-home .task-card h2 { font-size: 26px; font-weight: 400; }

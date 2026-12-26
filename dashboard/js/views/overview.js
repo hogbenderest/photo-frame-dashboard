@@ -1,5 +1,5 @@
-// Overview: the Living Room frame's household landing, built to
-// docs/living-room-layout.md (the alternative repo's governing spec).
+// Overview: the Living Room frame's household landing (spec'd household
+// Overview shell; see docs/frame-dashboard.md).
 // Exact 1280x800 geometry via the household.css grid: reserved attention
 // strip, six FIXED-position capability-driven room cards, three house
 // actions, solar + watering summaries, agenda, photo/presence card.
@@ -91,7 +91,10 @@
     var def = C.rooms[key];
     if (!def) return '';
     var s = roomStatus(key);
-    return '<button class="rcard ' + (cls || '') + '" data-roomcard="' + key + '" aria-label="' + App.esc(def.name) + ', ' + App.esc(s.primary) + '">' +
+    // Fault states (unavailable sensor/light) read as failures, not as normal:
+    // dashed border + slight dim so a broken room never looks healthy.
+    var dead = /unavailable|offline/i.test(s.primary + ' ' + s.secondary);
+    return '<button class="rcard ' + (cls || '') + (dead ? ' is-dead' : '') + '" data-roomcard="' + key + '" aria-label="' + App.esc(def.name) + ', ' + App.esc(s.primary) + '">' +
       '<span class="rcard-top"><span class="rcard-ico">' + App.icon(ROOM_ICON[key] || 'home', 24) + '</span><b>' + App.esc(def.name) + '</b></span>' +
       '<span class="rcard-primary">' + App.esc(s.primary) + '</span>' +
       '<span class="rcard-secondary">' + App.esc(s.secondary) + '</span>' +
@@ -110,13 +113,17 @@
       if (btn) { btn.classList.remove('is-busy'); btn.disabled = false; }
       if (foot) foot.textContent = 'Sent \u00B7 ' + App.fmt.time(App.now());
       if (btn) { btn.classList.add('is-done'); setTimeout(function () { btn.classList.remove('is-done'); }, 900); }
+      return true;
     }).catch(function () {
       if (btn) { btn.classList.remove('is-busy'); btn.disabled = false; }
       if (foot) foot.textContent = 'Command failed - check HA and retry';
+      return false;
     });
   }
   function lightRows(def, dlg) {
-    var ls = def.lights || [];
+    // Patio keeps its lights in HACONFIG.patio (not rooms.patio.lights),
+    // so the "Fan and lights" dialog actually shows the light rows.
+    var ls = (def.kind === 'patio' && C.patio) ? C.patio.lights : (def.lights || []);
     return '<div class="rpd-lights">' + ls.map(function (l) {
       var on = HA.on(l.id), un = HA.unavailable(l.id);
       return '<div class="rpd-lrow" data-lrow="' + App.esc(l.id) + '">' +
@@ -142,7 +149,7 @@
       '<b class="num rpd-tgt" data-ztgt>' + (tgt !== null ? tgt + '\u00B0' : '--') + '</b>' +
       '<button class="icon-btn" data-zinc aria-label="Raise target">' + App.icon('plus', 30) + '</button>' +
       '</div>' +
-      '<button class="btn ' + (on ? 'btn--solid' : '') + '" data-zfan><span>' + (on ? 'Zone on' : 'Zone off') + '</span></button>' +
+      '<button class="btn ' + (on ? 'btn--solid' : '') + '" data-zfan><span>' + (on ? 'Turn zone off' : 'Zone on') + '</span></button>' +
       '<div class="label rpd-adv">Vent (advanced)</div>' +
       '<div class="rpd-vent">' + [0, 25, 50, 75, 100].map(function (p) { return '<button class="chip' + (vent === p ? ' is-on' : '') + '" data-zvent="' + p + '">' + p + '%</button>'; }).join('') + '</div>' +
       '</div>';
@@ -210,6 +217,7 @@
           // target stepper (aircon zone + front lounge)
           var tgtEl = dlg.querySelector('[data-ztgt]');
           var tgt = tgtEl ? parseFloat(tgtEl.textContent) : null;
+          if (isNaN(tgt)) tgt = 21; // unavailable target: step from a sane default
           function setT(delta) {
             tgt = Math.max(16, Math.min(30, tgt + delta));
             tgtEl.textContent = tgt + '\u00B0';
@@ -307,7 +315,7 @@
       return HA.calendarEvents(cal.id, start.toISOString(), end.toISOString()).then(function (events) {
         return (events || []).map(function (e) {
           var sd = e.start && (e.start.dateTime || e.start.date);
-          return { title: e.summary || '(untitled)', start: sd ? new Date(sd) : null, loc: e.location || '' };
+          return { title: e.summary || '(untitled)', start: App.parseCalDate(sd), loc: e.location || '', allDay: !!(e.start && e.start.date) };
         });
       }).catch(function () { return []; });
     })).then(function (all) {
@@ -324,6 +332,13 @@
     if (App.sameDay(d, App.now())) return '';
     if (App.sameDay(d, App.addDays(App.now(), 1))) return 'Tomorrow \u00B7 ';
     return App.fmt.dayShort(d) + ' \u00B7 ';
+  }
+  // Agenda time label: "All day" for all-day events, otherwise the day label
+  // plus the time so a mid-week event never reads as "1AM today".
+  function eventWhen(e) {
+    if (!e || !e.start) return '--';
+    if (e.allDay) return eventDayLabel(e.start) + 'All day';
+    return eventDayLabel(e.start) + App.fmt.hour(e.start);
   }
 
   // ------------------------------------------------------------ summaries + presence
@@ -384,7 +399,8 @@
           App.$$('[data-housemode]', dlg).forEach(function (b) {
             b.addEventListener('click', function () {
               App.$$('[data-housemode]', dlg).forEach(function (x) { x.classList.toggle('is-on', x === b); });
-              cmd(foot, b, HA.callScript(C.security.modeScripts[b.dataset.housemode])).then(close);
+              // Close only on success: a failed mode script must stay visible.
+              cmd(foot, b, HA.callScript(C.security.modeScripts[b.dataset.housemode])).then(function (ok) { if (ok) close(); });
             });
           });
         }
@@ -435,15 +451,15 @@
       '<div class="ov-agenda-head"><span>Coming up</span>' + App.icon('calendar', 22) + '</div>' +
       (ev.length ? ev.slice(0, 3).map(function (e, i) {
         return '<button class="ov-ev" data-evidx="' + (V.events.indexOf(e)) + '">' +
-          '<span class="num ov-ev-t">' + (e.start ? App.fmt.hour(e.start) : '--') + '</span>' +
-          '<span class="ov-ev-body"><b>' + App.esc(e.title) + '</b>' + (e.loc ? '<small>' + (e.start ? eventDayLabel(e.start) : '') + App.esc(e.loc) + '</small>' : '') + '</span>' +
+          '<span class="num ov-ev-t">' + App.esc(eventWhen(e)) + '</span>' +
+          '<span class="ov-ev-body"><b>' + App.esc(e.title) + '</b>' + (e.loc ? '<small>' + App.esc(e.loc) + '</small>' : '') + '</span>' +
           '</button>';
       }).join('') : '<div class="ov-ev-empty">Nothing scheduled \u00B7 enjoy the quiet</div>') +
       (more ? '<button class="ov-ev-more" data-gocalendar>+' + more + ' more \u00B7 full calendar</button>' : '<button class="ov-ev-more" data-gocalendar>Full calendar</button>') +
       '</div>' +
       '<button class="ov-photo" data-gophotos>' +
       (photo ? '<img src="' + App.esc(photo) + '" alt="From your frame album">' : '<span class="ov-photo-empty">' + App.icon('photo', 40) + '<b>Your frame album</b></span>') +
-      '<div class="ov-photo-night">' + App.icon('moon', 30) + '<span>' + (ev[0] && ev[0].start ? 'Next: ' + App.esc(ev[0].title) + ' \u00B7 ' + eventDayLabel(ev[0].start) + App.fmt.hour(ev[0].start) : 'Photos rest at night') + '</span></div>' +
+      '<div class="ov-photo-night">' + App.icon('moon', 30) + '<span>' + (ev[0] && ev[0].start ? 'Next: ' + App.esc(ev[0].title) + ' \u00B7 ' + App.esc(eventWhen(ev[0])) : 'Photos rest at night') + '</span></div>' +
       '<div class="ov-presence"><span>' + (pr.unknown && !pr.count ? 'Presence unknown' : pr.count + ' home' + (pr.names.length ? ' \u00B7 ' + pr.names.slice(0, 3).join(', ') : '')) + '</span>' + App.icon('right', 20) + '</div>' +
       '</button>' +
       '</div>' +
@@ -495,11 +511,14 @@
       HA.loadPhotos().then(function () { if (App.current === 'overview' && V.el) paint(V.el); });
     }
   }
+  App.on('ha-status', function (s) { if (s === 'live' && !HA.photos) ensurePhotos(); });
   // Repaint on data while current (the established view pattern): the boot
   // paint renders before the first get_states, so cards would otherwise
   // show stale Unavailable states until the next navigation.
   App.on('data', function () {
-    V.at = 0; // force agenda refresh
+    // Repaint the cards on state changes, but leave the 10-minute agenda
+    // cache alone: zeroing it here refetched 3 calendars on every data
+    // flush across every frame (the calendar REST storm).
     if (App.current === 'overview' && V.el) { loadEvents(); paint(V.el); }
   });
   loadEvents(); // warm the agenda cache in the background

@@ -58,7 +58,7 @@
   function groups() {
     return C.aircon.units.map(function (u) {
       return '<div class="ac-group"><div class="label">' + u.name + ' unit</div>' +
-        '<div class="ac-gz">' + u.zones.map(zoneCard).join('') + '</div></div>';
+        '<div class="ac-gz" style="grid-template-columns: repeat(' + Math.max(4, u.zones.length) + ', 1fr)">' + u.zones.map(zoneCard).join('') + '</div></div>';
     }).join('');
   }
 
@@ -89,9 +89,14 @@
         onMount: function (sheet) {
           var val = sheet.querySelector('.ac-stepval');
           var v = cur;
+          var b = document.createElement('button');
+          b.className = 'rz-act ac-apply';
+          b.innerHTML = App.icon('check', 22) + 'Set ' + v + '\u00B0 everywhere';
           function set(delta) {
             v = clamp(v + delta, lo, hi);
             val.textContent = v + '\u00B0';
+            // The action button must track the stepped value, not the opening one.
+            b.innerHTML = App.icon('check', 22) + 'Set ' + v + '\u00B0 everywhere';
           }
           function apply() {
             if (v !== cur) {
@@ -102,10 +107,6 @@
           }
           sheet.querySelector('[data-whdec]').addEventListener('click', function () { set(-st); });
           sheet.querySelector('[data-whinc]').addEventListener('click', function () { set(st); });
-          // Apply on close-behaviour: the scrim tap. Simplest: a Set button.
-          var b = document.createElement('button');
-          b.className = 'rz-act ac-apply';
-          b.innerHTML = App.icon('check', 22) + 'Set ' + v + '\u00B0 everywhere';
           b.addEventListener('click', apply);
           sheet.appendChild(b);
         }
@@ -119,7 +120,7 @@
       '<div class="ac-sheet">' +
       '<div class="label">Zone</div>' +
       '<div class="serif ac-sheet-name">' + App.esc(z.name) + '</div>' +
-      '<div class="ac-sheet-cur">Now <b class="num">' + (cur !== null ? cur + '\u00B0' : '--') + '</b></div>' +
+      '<div class="ac-sheet-cur">Now <b class="num">' + (cur !== null ? Math.round(cur) + '\u00B0' : '--') + '</b></div>' +
       '<div class="label">Target</div>' + stepBtns('zt', tgt, { step: 1 }) +
       '<div class="label">Vent (damper)</div>' +
       '<div class="ac-ventrow">' +

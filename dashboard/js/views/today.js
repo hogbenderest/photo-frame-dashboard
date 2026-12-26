@@ -65,7 +65,7 @@
         return (events || []).map(function (e) {
           var sd = e.start && (e.start.dateTime || e.start.date);
           var ed = e.end && (e.end.dateTime || e.end.date);
-          return { title: e.summary || '(untitled)', start: sd ? new Date(sd) : null, end: ed ? new Date(ed) : null, allDay: !!(e.start && e.start.date) };
+          return { title: e.summary || '(untitled)', start: App.parseCalDate(sd), end: App.parseCalDate(ed), allDay: !!(e.start && e.start.date) };
         });
       }).catch(function () { return []; });
     })).then(function (all) {
@@ -149,12 +149,12 @@
         if (isBill(m)) bills++;
       });
       var starHtml = starred.length
-        ? '<i class="cu-starpill">' + App.icon('star', 14) + starNames.join(', ') + '</i>'
+        ? '<i class="cu-starpill">' + App.icon('star', 14) + starNames.map(App.esc).join(', ') + '</i>'
         : '';
       mailHtml = '<button class="cu-mail' + (bills || starred.length ? ' is-warn' : '') + '" data-mail="1">' + App.icon('bell', 20) +
         '<span>' + (n ? '<b class="num">' + n + ' unread</b>' : '') +
         (starHtml || '') +
-        (names.length ? ' \u00B7 ' + names.join(', ') + (n - starNames.length - names.length > 0 ? ' +' + (n - starNames.length - names.length) : '') : '') +
+        (names.length ? ' \u00B7 ' + names.map(App.esc).join(', ') + (n - starNames.length - names.length > 0 ? ' +' + (n - starNames.length - names.length) : '') : '') +
         (!starred.length && bills ? ' <i class="cu-billpill">' + bills + ' bill' + (bills > 1 ? 's' : '') + '</i>' : '') +
         '</span></button>';
     }
@@ -369,7 +369,7 @@
         '<div class="tile-top"><span>ON THE CALENDAR</span>' + App.icon('calendar', 18) + '</div>' +
         (ev && ev.length ? ev.slice(0, 3).map(function (e) {
           return '<button class="agenda-row" data-ev="' + esc(e.title) + '">' +
-            '<span class="agenda-time num">' + (e.start ? App.fmt.hour(e.start) : '--') + '</span>' +
+            '<span class="agenda-time num">' + esc(evWhen(e)) + '</span>' +
             '<span><strong>' + esc(e.title) + '</strong><small>' + (e.loc ? esc(e.loc) : '') + '</small></span>' +
             App.icon('right', 18) + '</button>';
         }).join('') : '<div class="agenda-row"><span class="agenda-time">\u00B7</span><span><strong>A clear day.</strong><small>Nothing scheduled</small></span></div>') +
@@ -384,8 +384,8 @@
         '</section>' +
         '<button class="tile task-card" data-mailcard>' +
         '<span>' + App.icon('heart', 18) + ' A LITTLE MAIL</span>' +
-        '<h2 class="serif">' + (unread ? 'Some post for you.' : 'All caught up.') + '</h2>' +
-        '<span>' + (unread ? unread + ' unread' + (msgs.length ? ' \u00B7 ' + msgs.slice(0, 2).map(function (m) { return esc(m.from || m.subject || ''); }).filter(Boolean).join(', ') : '') : 'The inbox is quiet') + '</span>' +
+        '<h2 class="serif">' + (unread ? 'Some post for you.' : unread === null ? 'Waiting for mail sync.' : 'All caught up.') + '</h2>' +
+        '<span>' + (unread ? unread + ' unread' + (msgs.length ? ' \u00B7 ' + msgs.slice(0, 2).map(function (m) { return esc(m.from || m.subject || ''); }).filter(Boolean).join(', ') : '') : unread === null ? 'The mail sensor is not connected yet' : 'The inbox is quiet') + '</span>' +
         '</button>' +
         '</div></div></div>';
       App.$$('[data-ev]', el).forEach(function (b) {
@@ -407,6 +407,13 @@
     });
   }
   function esc(s) { return App.esc(String(s == null ? '' : s)); }
+  // Agenda "when": all-day events say "All day", and events beyond tomorrow
+  // carry a day label so a mid-week item never reads as a bare odd time.
+  function evWhen(e) {
+    if (!e || !e.start) return '--';
+    var day = App.sameDay(e.start, App.now()) ? '' : App.fmt.dayShort(e.start) + ' \u00B7 ';
+    return day + (e.allDay ? 'All day' : App.fmt.hour(e.start));
+  }
   App.on('minute', function (n) {
     if (!V.el || !V.el.firstChild) return;
     if (C.profile().kind === 'bedroom') return; // bedroom Today repaints on its own cadence

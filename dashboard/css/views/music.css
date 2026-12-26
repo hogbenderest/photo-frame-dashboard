@@ -6,7 +6,9 @@
 .mu-chips { display: flex; gap: 12px; flex: 1; }
 
 .mu-chip { flex: 1; max-width: 360px; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-s); padding: 12px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color var(--ease), background var(--ease); }
-.mu-chip.is-sel { border-color: var(--ink); background: #fff; }
+/* Selected chip: strong ink frame beats the old white fill, which read
+   fainter than the unselected chips. */
+.mu-chip.is-sel { border-color: var(--ink); border-width: 3px; background: var(--card); }
 .night-theme .mu-chip.is-sel { background: #ff0000; color: #140000; }
 .mu-chip.is-dead { opacity: .4; }
 .mu-chip-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); flex: none; }

@@ -51,9 +51,10 @@
     panel.className = 'diag';
     App.$('#stage').appendChild(panel);
 
-    // Time from finger down to click (catches the 300ms tap delay)
-    App.$('#rail').addEventListener('pointerdown', function (e) { S.down = { t: e.timeStamp, now: performance.now() }; }, true);
-    App.$('#rail').addEventListener('click', function (e) {
+    // Time from finger down to click (catches the 300ms tap delay).
+    // #rail died with the left-rail shell; the bottom nav is the tap surface now.
+    App.$('#bottomNav').addEventListener('pointerdown', function (e) { S.down = { t: e.timeStamp, now: performance.now() }; }, true);
+    App.$('#bottomNav').addEventListener('click', function (e) {
       if (S.down) S.clickDelay = Math.round(e.timeStamp - S.down.t);
     }, true);
 

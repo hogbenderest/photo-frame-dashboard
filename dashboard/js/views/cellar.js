@@ -187,8 +187,10 @@
   function list() {
     var f = FILTERS.filter(function (x) { return x.id === V.filter; })[0];
     var ws = wines().filter(f.match);
+    // Error FIRST: after a failed first load HA.wine stays null, and the old
+    // order showed "Loading the cellar..." forever instead of the error.
+    if (V.wine && V.wine.error) return '<div class="cl-empty">' + App.icon('bolt', 44) + '<div class="serif">Couldn\u2019t read the inventory</div><small>Check the wine_cellar integration and token</small></div>';
     if (!HA.wine) return '<div class="cl-empty">' + App.icon('wine', 44) + '<div class="serif">Loading the cellar\u2026</div></div>';
-    if (V.wine.error) return '<div class="cl-empty">' + App.icon('bolt', 44) + '<div class="serif">Couldn\u2019t read the inventory</div><small>Check the wine_cellar integration and token</small></div>';
     if (!ws.length) return '<div class="cl-empty">' + App.icon('wine', 44) + '<div class="serif">Nothing in this filter</div></div>';
     return '<div class="cl-list">' + ws.slice(0, 120).map(function (w) {
       var peak = w.peak_status || 'unknown';

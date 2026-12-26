@@ -76,7 +76,7 @@
       (l.brightness && !un ?
         '<div class="ntp-dim">' +
         '<button class="ntp-dimbtn" data-ntp-dim="-" data-id="' + esc(l.id) + '"' + (on ? '' : ' disabled') + ' aria-label="Dimmer">' + App.icon('minus', 28) + '</button>' +
-        '<span class="ntp-dimlvl num">' + (pct != null ? pct + '%' : '') + '</span>' +
+        '<span class="ntp-dimlvl num">' + (on && pct != null ? pct + '%' : '') + '</span>' +
         '<button class="ntp-dimbtn" data-ntp-dim="+" data-id="' + esc(l.id) + '" aria-label="Brighter">' + App.icon('plus', 28) + '</button>' +
         '</div>' : '') +
       '</div>';
