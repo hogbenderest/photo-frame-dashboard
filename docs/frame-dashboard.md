@@ -14,12 +14,12 @@ frame is generalized in `docs/frame-takeover-runbook.md`.
   blocks adb from the OpenCode shell).
 - Full UI/UX review of all four frames (day + night) completed 2026-12-25 with the fix
   pass following it: `docs/ui-review-2026-12-25.md` (findings, severity, evidence).
-- Known open items (owner actions): `todo.chore_definitions` and `todo.chores_himack`
-  do not exist in HA, so the Chores view shows the missing-definitions note and no
-  shared HIMACK card (create both as Local to-do list helpers, exact slugs above); the
-  frame-google-sync `ha_token` returns 401 on every mail POST, so
-  `sensor.frame_mail_unread` is missing - refresh the long-lived token in
-  `~/.config/frame-google-sync/config.json` and the hourly job recreates the sensor.
+- Known open item (owner action): the frame-google-sync `ha_token` returns 401 on
+  every mail POST, so `sensor.frame_mail_unread` is missing - refresh the long-lived
+  token in `~/.config/frame-google-sync/config.json` and the hourly job recreates the
+  sensor. (The chores helpers, `todo.chore_definitions` and `todo.chores_himack`,
+  were created 2026-12-26 via Add Integration > "Local to-do"; in current HA to-do
+  lists are created there, not in the Helpers dialog.)
 
 ## Architecture
 
