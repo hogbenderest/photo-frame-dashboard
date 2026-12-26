@@ -14,12 +14,14 @@ frame is generalized in `docs/frame-takeover-runbook.md`.
   blocks adb from the OpenCode shell).
 - Full UI/UX review of all four frames (day + night) completed 2026-12-25 with the fix
   pass following it: `docs/ui-review-2026-12-25.md` (findings, severity, evidence).
-- Known open item (owner action): the frame-google-sync `ha_token` returns 401 on
-  every mail POST, so `sensor.frame_mail_unread` is missing - refresh the long-lived
-  token in `~/.config/frame-google-sync/config.json` and the hourly job recreates the
-  sensor. (The chores helpers, `todo.chore_definitions` and `todo.chores_himack`,
-  were created 2026-12-26 via Add Integration > "Local to-do"; in current HA to-do
-  lists are created there, not in the Helpers dialog.)
+- Known open items: none. (The frame-google-sync `ha_token` was refreshed
+  2026-12-26 and `sensor.frame_mail_unread` is back: 3 unread pushed hourly,
+  verified end-to-end on-frame. Note the sync's `ha_url` is the
+  `https://home.hogben.id.au` relay, and the token must come from an ADMIN
+  account - `POST /api/states` is admin-only in HA. The chores helpers,
+  `todo.chore_definitions` and `todo.chores_himack`, were created 2026-12-26
+  via Add Integration > "Local to-do"; in current HA to-do lists are created
+  there, not in the Helpers dialog.)
 
 ## Architecture
 
