@@ -208,13 +208,39 @@
   // /media/frame-photos/<room> directory over its existing WebSocket and plays
   // signed per-file URLs. Nothing personal is served from /local/.
   // ---------------------------------------------------------------- photos
-  HA.loadPhotos = function () {
-    if (HA.status === 'demo') { HA.photos = window.DEMO_PAYLOADS.photos; return Promise.resolve(HA.photos); }
-    if (!HA.url || HA.status !== 'live' || !HA.ws || HA.ws.readyState !== 1) return Promise.resolve(null);
+  // 2026-12-30: HA signs media URLs with a per-boot secret, so every HA
+  // restart or update invalidates every URL this manifest holds - while the
+  // frame's own token keeps working. A stale manifest then turns each
+  // slideshow tick into a "Login attempt or request with invalid
+  // authentication" WARNING in HA's log (the 2026-12-30 alert storm: 400+
+  // failures/hour across the frames after the 2026.12.4 update). The
+  // manifest self-heals from two directions:
+  //  - WS reconnect: setStatus('live') below re-resolves a manifest older
+  //    than 2 minutes immediately.
+  //  - HA.photoUrlFailed(): any <img> whose signed URL fails calls it; the
+  //    first attempt runs immediately, repeats are classified in healDone.
+  var photosInflight = null;
+
+  function photosAgeMinutes() {
+    if (!HA.photos || !HA.photos.updated_at) return Infinity;
+    var t = new Date(HA.photos.updated_at).getTime();
+    return isNaN(t) ? Infinity : (Date.now() - t) / 60000;
+  }
+  HA.photosAge = photosAgeMinutes; // read by the slideshow's 20 h staleness guard
+
+  function resolvePhotos() {
+    if (HA.status === 'demo') { HA.photos = window.DEMO_PAYLOADS.photos; return Promise.resolve({ ok: true }); }
+    if (!HA.url || HA.status !== 'live' || !HA.ws || HA.ws.readyState !== 1) return Promise.resolve({ wsDown: true });
+    // Shared in-flight guard: wraps the resolve work only (never the WS-down
+    // no-op above - that path must stay cheaply retryable), cleared when the
+    // work settles, bypassed in demo mode. Racing callers (boot fires several
+    // loadPhotos at once; photoUrlFailed can land mid-load) share ONE resolve
+    // instead of ~200 resolve_media round-trips each.
+    if (photosInflight) return photosInflight;
     var base = (C.photos && C.photos.source) || 'media-source://media_source/media/frame-photos';
     var suffix = (!C.frameId || C.frameId === 'living') ? '' : '/' + C.frameId;
     var source = base + suffix;
-    return HA.callWS('media_source/browse_media', { media_content_id: source }).then(function (res) {
+    photosInflight = HA.callWS('media_source/browse_media', { media_content_id: source }).then(function (res) {
       var kids = (res && res.children) || [];
       var imgs = kids.filter(function (c) {
         return c && (c.media_class === 'image' || /\.(jpe?g|png)$/i.test(c.title || ''));
@@ -233,9 +259,61 @@
       }));
     }).then(function (list) {
       var photos = list.filter(Boolean);
+      // A fresh updated_at is the pool stamp slideshow.js checks on every
+      // tick: it drops queues snapshotted against an older pool (otherwise a
+      // healed manifest would never reach the screen - queues refill only
+      // when they drain, up to ~47 min of dead URLs).
       HA.photos = photos.length ? { photos: photos, updated_at: new Date().toISOString() } : null;
-      return HA.photos;
-    }).catch(function () { return null; });
+      return { ok: !!HA.photos };
+    }).catch(function () {
+      // The browse command itself failed: HA answers the WS but media_source
+      // is not loaded yet (the restart race), or it errored.
+      return { cmdError: true };
+    }).then(function (r) { photosInflight = null; return r; });
+    return photosInflight;
+  }
+
+  // Public wrapper - resolve semantics unchanged for the existing callers
+  // (success: the manifest; WS-down / browse-fail / empty pool: null).
+  HA.loadPhotos = function () {
+    return resolvePhotos().then(function (r) { return (r && r.ok) ? HA.photos : null; });
+  };
+
+  var heal = { timer: null, busy: false, lastOk: 0, cmdTries: 0, genTries: 0 };
+  function healClear() { if (heal.timer) { clearTimeout(heal.timer); heal.timer = null; } }
+  function healDone(r) {
+    heal.busy = false;
+    if (!r) { healClear(); return; }
+    if (r.ok) { heal.lastOk = Date.now(); heal.cmdTries = 0; heal.genTries = 0; healClear(); return; }
+    healClear();
+    if (r.wsDown) {
+      // (i) HA unreachable (restarting): retry fast. A slow cadence here is
+      // what let the frames pile up failed logins during the 2026-12-30
+      // restart - WS-down no-ops never consume the backoff below.
+      heal.timer = setTimeout(healRun, 30000);
+    } else if (r.cmdError) {
+      // (ii) WS live but media_source not ready yet: fast retries, bounded.
+      heal.cmdTries++;
+      heal.timer = setTimeout(healRun, heal.cmdTries >= 5 ? 300000 : 30000);
+    } else {
+      // (iii) Genuine failure: pool empty or every per-item resolve failed.
+      heal.genTries++;
+      heal.timer = setTimeout(healRun, (heal.genTries === 1 ? 5 : 15) * 60000);
+    }
+  }
+  function healRun() {
+    healClear();
+    if (heal.busy) return;
+    heal.busy = true;
+    resolvePhotos().then(healDone, healDone);
+  }
+  HA.photoUrlFailed = function () {
+    if (HA.status === 'demo') return;
+    if (heal.busy || heal.timer) return; // an attempt is in flight or scheduled
+    // Fresh heal: the slideshow drops its stale queue on its next tick; give
+    // that swap a minute before treating further errors as a new problem.
+    if (heal.lastOk && Date.now() - heal.lastOk < 60000) return;
+    healRun();
   };
 
   // ------------------------------------------------------------ websocket
@@ -264,6 +342,11 @@
     if (s === 'live' || s === 'demo') { HA.offlineSince = null; if (s === 'live') signalHaAlive(); }
     else if (!HA.offlineSince) HA.offlineSince = Date.now();
     App.emit('ha-status', s);
+    // Photo-manifest self-heal: an HA restart invalidates every signed media
+    // URL, and the WS reconnect is the moment fresh ones exist again.
+    // Re-resolve right away, before the slideshow's dead-URL queue can pile
+    // up "invalid authentication" warnings on HA's side.
+    if (s === 'live' && photosAgeMinutes() > 2) healRun();
   }
 
   var retryTimer = null, retryDelay = 5000;
@@ -339,6 +422,14 @@
     ws.onopen = function () { /* auth handshake drives progress */ };
     ws.onclose = function () {
       HA.ws = null;
+      // Drain one-shot commands so nothing waits on a dead socket forever
+      // (2026-12-30): pendingWS was previously drained only in onmessage, so
+      // a socket dying mid-command left its promise unsettled for good - a
+      // latent orphan the photo heal's in-flight latch would have turned into
+      // a permanent heal lockup. Reject instead; every callWS consumer
+      // catches (loadPhotos wrapper, resolvePhotos, the cellar cabinet load).
+      var pend = HA.pendingWS; HA.pendingWS = {};
+      for (var k in pend) { try { pend[k].reject(new Error('websocket closed')); } catch (e) {} }
       if (HA.status === 'badtoken') return; // no point retrying a bad token
       setStatus('offline');
       scheduleRetry();

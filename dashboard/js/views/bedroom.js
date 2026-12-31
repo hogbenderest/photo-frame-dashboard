@@ -241,6 +241,11 @@
     });
     var gal = el.querySelector('.gallery-weather');
     if (gal) gal.addEventListener('click', function () { forecastDialog(); });
+    // Photo tiles + the gallery hero replay the day-stable frame photo; a
+    // failed signed URL means the manifest went stale (HA restarted) - heal it.
+    App.$$('img', el).forEach(function (im) {
+      im.addEventListener('error', function () { if (HA.photoUrlFailed) HA.photoUrlFailed(); });
+    });
   }
 
   App.register('bedroom', {

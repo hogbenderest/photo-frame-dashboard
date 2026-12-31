@@ -480,6 +480,10 @@
       if (e.target.closest('.ov-presence')) return presenceDialog();
       App.go('photos');
     });
+    // Stale signed URL (HA restarted since the manifest resolved): heal the
+    // manifest; the minutely repaint then picks up fresh URLs.
+    var phImg = el.querySelector('.ov-photo img');
+    if (phImg) phImg.addEventListener('error', function () { if (HA.photoUrlFailed) HA.photoUrlFailed(); });
     App.$$('[data-evidx]', el).forEach(function (b) {
       b.addEventListener('click', function () {
         var e = (V.events || [])[+b.dataset.evidx];

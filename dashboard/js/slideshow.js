@@ -94,6 +94,9 @@
     this.count = 0;
     this.timer = null;
     this.current = null;
+    // Pool stamp this instance's queue was snapshotted against; S.next drops
+    // the queue when the manifest self-heals (new signed URLs).
+    this.stamp = (HA.photos && HA.photos.updated_at) || null;
   };
   var S = App.Slideshow.prototype;
 
@@ -103,6 +106,7 @@
     // On-this-day photos always come first in a fresh cycle
     shuffle(q).sort(function (a, b) { return (App.photoMeta(b).onThisDay ? 1 : 0) - (App.photoMeta(a).onThisDay ? 1 : 0); });
     this.queue = q;
+    this.stamp = (HA.photos && HA.photos.updated_at) || null;
   };
   S.take = function (pred) {
     if (!this.queue.length) this.refill();
@@ -142,7 +146,12 @@
     node.style.opacity = '0';
     // Fallback look if images can't load (offline)
     Array.prototype.forEach.call(node.querySelectorAll('img'), function (im) {
-      im.addEventListener('error', function () { im.classList.add('is-broken'); });
+      im.addEventListener('error', function () {
+        im.classList.add('is-broken');
+        // A failed signed /media URL means the manifest went stale (HA
+        // restarted); heal it so the next tick plays fresh URLs.
+        if (HA.photoUrlFailed) HA.photoUrlFailed();
+      });
     });
     var old = Array.prototype.slice.call(this.el.children);
     this.el.appendChild(node);
@@ -160,6 +169,16 @@
   };
 
   S.next = function () {
+    // Pool-stamp invalidation (the 2026-12-30 ban-race fix): a queue is a
+    // snapshot of the pool, refilled only when it drains, so after the
+    // manifest self-heals (new signed URLs after an HA restart) a live queue
+    // would keep replaying dead URLs for up to a whole cycle - every tick a
+    // failed login on HA's side. When the pool stamp moved on, drop the stale
+    // queue + history; take()'s lazy refill picks up the fresh pool.
+    var stamp = (HA.photos && HA.photos.updated_at) || null;
+    if (this.stamp && stamp && this.stamp !== stamp) { this.queue = []; this.history = []; }
+    // 20 h staleness guard: signed URLs live 24 h; heal before they die.
+    if (HA.photosAge && HA.photosAge() > 1200 && HA.photoUrlFailed) HA.photoUrlFailed();
     var s = this.pick();
     if (!s) return;
     if (this.current) this.history.push(this.current);

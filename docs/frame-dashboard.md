@@ -320,3 +320,22 @@ inside automatic night is seamless: clearing the override at 03:30 leaves
    useful for the account entity and non-Sonos Spotify Connect targets. `sonos.snapshot`/
    `restore` cannot resurrect a paused Spotify Connect session (x-sonos-vli URIs are
    ephemeral): snapshot/restore for live tests, but expect to hand-back volume.
+16. **HA restart invalidates every signed photo URL - the frames self-heal (2026-12-30)**:
+   HA signs media_source URLs with a per-boot secret (`auth.py`), so EVERY HA restart or
+   update kills every authSig the cached photo manifest holds, while the frame's bearer
+   token keeps working. Before the fix a stale manifest replayed dead URLs on each slideshow
+   tick and logged `Login attempt or request with invalid authentication` on HA - the
+   2026-12-30 "credential stuffing" alert storm (400+ failed logins/hour across the frames
+   after the 2026.12.4 update). The self-heal in `ha.js`/`slideshow.js`: (a) a `ha-status`
+   -> `live` transition re-resolves a manifest older than 2 min immediately (the WS
+   reconnect after an HA restart, before the dead queue can pile up failures); (b) any
+   `<img>` error calls `HA.photoUrlFailed()` (immediate first attempt; WS-down and
+   command-error retries <=30 s; genuine-empty backoff 5->15 min); (c) slideshow queues
+   are pool snapshots - `S.next` drops `queue`/`history` when `HA.photos.updated_at` (the
+   pool stamp) moved on, because a healed pool would otherwise never reach the screen
+   (queues refill only on drain, up to ~47 min of dead URLs); (d) a 20 h staleness guard
+   heals before the 24 h signature expiry. `ws.onclose` drains/rejects `HA.pendingWS` - an
+   orphaned callWS promise would otherwise permanently latch the heal's in-flight guard.
+   All consumers (slideshow, overview photo card, bedroom tile + gallery hero) call
+   photoUrlFailed; the ambient instance lives for the whole app lifetime, so queue
+   invalidation is a stamp check, not an event subscription (App.on has no unbind).
